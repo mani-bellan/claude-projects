@@ -110,6 +110,7 @@ class SemanticModel:
     version: str = SPEC_VERSION
     description: str = ""
     ai_instructions: str = ""
+    ai_examples: tuple[str, ...] = ()  # sample questions from ai_context.examples
     datasets: dict[str, Dataset] = field(default_factory=dict)
     relationships: list[Relationship] = field(default_factory=list)
     metrics: dict[str, Metric] = field(default_factory=dict)
@@ -221,6 +222,13 @@ def _ai(ctx: Any) -> tuple[str, tuple[str, ...]]:
     return str(ctx.get("instructions", "")), tuple(ctx.get("synonyms", ()))
 
 
+def _ai_examples(ctx: Any) -> tuple[str, ...]:
+    """Sample questions from an ``ai_context`` object (empty when there are none)."""
+    if isinstance(ctx, dict):
+        return tuple(str(x) for x in ctx.get("examples", ()))
+    return ()
+
+
 # --------------------------------------------------------------------------- #
 # Schema validation
 # --------------------------------------------------------------------------- #
@@ -288,6 +296,7 @@ def _build(doc: dict[str, Any], issues: list[Issue]) -> SemanticModel:
         version=doc["version"],
         description=doc.get("description", ""),
         ai_instructions=instructions,
+        ai_examples=_ai_examples(doc.get("ai_context")),
     )
 
     for i, raw_ds in enumerate(doc["datasets"]):

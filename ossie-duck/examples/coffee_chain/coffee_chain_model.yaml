@@ -1,0 +1,450 @@
+# A larger semantic model: a six-store coffee chain, one year of orders.
+#
+# What this example adds on top of examples/coffee_shop:
+#   * six datasets joined in a chain:   order_items -> orders -> customers / stores / calendar,
+#                                       and order_items -> products
+#   * three different "revenue" numbers (gross, paid, net), defined side by side
+#   * margin, discount and per-customer metrics; two time-series metrics (window functions)
+#   * dialects: calendar fields written for DuckDB *and* Snowflake, plus one Snowflake-only field
+#   * ai_context: instructions, example questions, synonyms on datasets, fields and metrics
+#   * custom_extensions: vendor notes that Ossie carries but this engine does not interpret
+#
+# All amounts are in one reporting currency. Revenue is before tax.
+
+version: "0.2.0.dev0"
+
+name: coffee_chain
+description: A year (2025) of orders for a six-store coffee chain in India, the UK and the USA
+ai_context:
+  instructions: >-
+    "Revenue" means net_revenue: money kept from completed orders, after discounts. Use gross_sales
+    only when asked for the total rung up before cancellations and refunds, and paid_revenue only when
+    asked for money taken before refunds. For trends use calendar.month. cumulative_net_revenue and
+    revenue_vs_previous_month only make sense when grouped by calendar.month. Orders without a
+    customer are walk-in guests: they count in revenue but not in customer metrics.
+  examples:
+    - What was revenue by country last year?
+    - Which product category has the best gross margin?
+    - How does revenue compare across channels?
+    - Show cumulative revenue by month.
+    - What share of orders were cancelled in each city?
+
+datasets:
+  # ---------------------------------------------------------------- the fact table (many side)
+  - name: order_items
+    source: chain.public.order_items
+    primary_key: [item_id]
+    description: One row per product on an order
+    ai_context:
+      synonyms: ["lines", "order lines", "line items"]
+    fields:
+      - name: item_id
+        expression: { sql: item_id }
+        datatype: Integer
+        description: Line number
+      - name: order_id
+        expression: { sql: order_id }
+        datatype: Integer
+        description: The order this line belongs to
+      - name: product_id
+        expression: { sql: product_id }
+        datatype: Integer
+        description: What was bought
+      - name: quantity
+        expression: { sql: quantity }
+        datatype: Integer
+        description: How many were bought
+      - name: unit_price
+        expression: { sql: unit_price }
+        datatype: Decimal
+        description: Price charged per unit (it rose 5% on coffee and tea on 1 July)
+      - name: discount
+        expression: { sql: discount }
+        datatype: Decimal
+        description: Money taken off this line by a promotion
+      - name: line_gross
+        expression: { sql: "quantity * unit_price" }
+        datatype: Decimal
+        description: Quantity times price, before any discount
+      - name: line_total
+        expression: { sql: "quantity * unit_price - discount" }
+        datatype: Decimal
+        description: Money for this line after its discount
+
+  # ---------------------------------------------------------------- orders
+  - name: orders
+    source: chain.public.orders
+    primary_key: [order_id]
+    description: One row per customer order
+    ai_context:
+      synonyms: ["sales", "transactions", "baskets"]
+    fields:
+      - name: order_id
+        expression: { sql: order_id }
+        datatype: Integer
+        description: Order number
+      - name: customer_id
+        expression: { sql: customer_id }
+        datatype: Integer
+        description: Who placed the order; empty for walk-in guests
+      - name: store_id
+        expression: { sql: store_id }
+        datatype: Integer
+        description: Where it was placed
+      - name: order_date
+        expression: { sql: order_date }
+        datatype: Date
+        description: The day of the order
+      - name: status
+        expression: { sql: status }
+        datatype: String
+        description: "completed, cancelled (never fulfilled) or refunded (fulfilled, then paid back)"
+        ai_context:
+          synonyms: ["order status", "state"]
+      - name: channel
+        expression: { sql: channel }
+        datatype: String
+        description: "in_store, app or delivery"
+        ai_context:
+          synonyms: ["order channel", "sales channel"]
+      - name: is_guest
+        expression: { sql: "customer_id IS NULL" }
+        datatype: Boolean
+        description: True for walk-in orders with no customer on file
+    metrics:
+      # A metric that belongs to one dataset: refer to it as orders.order_count.
+      # DISTINCT makes it safe to combine with product-level questions, where each order has several lines.
+      - name: order_count
+        expression: { sql: "COUNT(DISTINCT order_id)" }
+        datatype: Integer
+        description: Number of orders, whatever their status
+        ai_context:
+          synonyms: ["number of orders", "order volume", "transactions"]
+    custom_extensions:
+      - vendor_name: COMMON
+        data: '{"owner": "retail-ops", "refresh": "hourly"}'
+
+  # ---------------------------------------------------------------- products
+  - name: products
+    source: chain.public.products
+    primary_key: [product_id]
+    description: The menu and shop shelf, with what each item costs to make or buy
+    ai_context:
+      synonyms: ["menu", "items", "skus"]
+    fields:
+      - name: product_id
+        expression: { sql: product_id }
+        datatype: Integer
+        description: Product number
+      - name: product_name
+        expression: { sql: product_name }
+        datatype: String
+        description: What it is called on the menu
+        ai_context:
+          synonyms: ["product", "item name", "drink"]
+      - name: category
+        expression: { sql: category }
+        datatype: String
+        description: "Coffee, Tea, Food or Merchandise"
+        ai_context:
+          synonyms: ["product category", "product type", "department"]
+      - name: list_price
+        expression: { sql: list_price }
+        datatype: Decimal
+        description: Menu price before the July increase
+      - name: unit_cost
+        expression: { sql: unit_cost }
+        datatype: Decimal
+        description: What one unit costs us to make or buy
+      - name: margin_per_unit
+        expression: { sql: "list_price - unit_cost" }
+        datatype: Decimal
+        description: List price minus unit cost
+
+  # ---------------------------------------------------------------- customers
+  - name: customers
+    source: chain.public.customers
+    primary_key: [customer_id]
+    description: Loyalty-programme members
+    ai_context:
+      synonyms: ["members", "guests with accounts", "shoppers"]
+    fields:
+      - name: customer_id
+        expression: { sql: customer_id }
+        datatype: Integer
+        description: Customer number
+      - name: name
+        expression: { sql: name }
+        datatype: String
+        description: First name and initial
+      - name: country
+        expression: { sql: country }
+        datatype: String
+        description: The customer's home country
+        ai_context:
+          synonyms: ["customer country", "home market"]
+      - name: signup_date
+        expression: { sql: signup_date }
+        datatype: Date
+        description: When they joined the loyalty programme
+        dimension: { is_time: true }
+      - name: loyalty_tier
+        expression: { sql: "COALESCE(loyalty_tier, 'None')" }
+        datatype: String
+        description: "Gold, Silver or None"
+        ai_context:
+          synonyms: ["tier", "membership level"]
+
+  # ---------------------------------------------------------------- stores
+  - name: stores
+    source: chain.public.stores
+    primary_key: [store_id]
+    description: The six shops
+    ai_context:
+      synonyms: ["outlets", "branches", "shops", "locations"]
+    fields:
+      - name: store_id
+        expression: { sql: store_id }
+        datatype: Integer
+        description: Store number
+      - name: store_name
+        expression: { sql: store_name }
+        datatype: String
+        description: The shop's name
+        ai_context:
+          synonyms: ["store", "branch name"]
+      - name: city
+        expression: { sql: city }
+        datatype: String
+        description: The city it is in
+      - name: country
+        expression: { sql: country }
+        datatype: String
+        description: "India, UK or USA"
+        ai_context:
+          synonyms: ["market", "region", "store country"]
+      - name: manager
+        expression: { sql: manager }
+        datatype: String
+        description: Who runs the store
+      - name: opened_date
+        expression: { sql: opened_date }
+        datatype: Date
+        description: When the store opened
+        dimension: { is_time: true }
+
+  # ---------------------------------------------------------------- calendar
+  # Most of these fields are computed from the date. Each is written twice, once for DuckDB and once
+  # for Snowflake: the engine runs the DuckDB one. The last field exists for Snowflake only, so this
+  # engine reports it as "no expression this tool can run" and skips it. That is how Ossie lets one
+  # model serve several databases.
+  - name: calendar
+    source: chain.public.calendar
+    primary_key: [date_key]
+    description: One row per day of 2025
+    ai_context:
+      synonyms: ["dates", "days", "time"]
+    fields:
+      - name: date_key
+        expression: { sql: date_key }
+        datatype: Date
+        description: The day
+        dimension: { is_time: true }
+        ai_context:
+          synonyms: ["date", "day"]
+      - name: year
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "year(date_key)"
+            - dialect: SNOWFLAKE
+              expression: "YEAR(date_key)"
+        datatype: Integer
+        description: Calendar year
+        dimension: { is_time: true }
+      - name: quarter
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "'Q' || CAST(quarter(date_key) AS VARCHAR)"
+            - dialect: SNOWFLAKE
+              expression: "'Q' || TO_VARCHAR(QUARTER(date_key))"
+        datatype: String
+        description: "Q1 to Q4"
+        dimension: { is_time: true }
+      - name: month
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "strftime(date_key, '%Y-%m')"
+            - dialect: SNOWFLAKE
+              expression: "TO_CHAR(date_key, 'YYYY-MM')"
+        datatype: String
+        description: Year and month, like 2025-03. Sorts correctly as text.
+        dimension: { is_time: true }
+        ai_context:
+          synonyms: ["month of year", "monthly"]
+      - name: weekday
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "strftime(date_key, '%a')"
+            - dialect: SNOWFLAKE
+              expression: "DAYNAME(date_key)"
+        datatype: String
+        description: "Mon, Tue, ... Sun"
+        dimension: { is_time: true }
+        ai_context:
+          synonyms: ["day of week"]
+      - name: is_weekend
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "isodow(date_key) >= 6"
+            - dialect: SNOWFLAKE
+              expression: "DAYOFWEEKISO(date_key) >= 6"
+        datatype: Boolean
+        description: True on Saturday and Sunday
+      - name: is_holiday
+        expression: { sql: is_holiday }
+        datatype: Boolean
+        description: True on 1 January, 25 December and 26 December
+      - name: iso_week_snowflake
+        expression:
+          dialects:
+            - dialect: SNOWFLAKE
+              expression: "TO_CHAR(date_key, 'IYYY-\"W\"IW')"
+        datatype: String
+        description: "ISO week label, like 2025-W07. Snowflake only: this engine cannot run it."
+
+relationships:
+  - name: items_to_orders
+    from: order_items
+    to: orders
+    from_columns: [order_id]
+    to_columns: [order_id]
+  - name: items_to_products
+    from: order_items
+    to: products
+    from_columns: [product_id]
+    to_columns: [product_id]
+  - name: orders_to_customers
+    from: orders
+    to: customers
+    from_columns: [customer_id]
+    to_columns: [customer_id]
+  - name: orders_to_stores
+    from: orders
+    to: stores
+    from_columns: [store_id]
+    to_columns: [store_id]
+  - name: orders_to_calendar
+    from: orders
+    to: calendar
+    from_columns: [order_date]
+    to_columns: [date_key]
+
+# Metrics. Three of them answer "what was revenue?" three different ways. That is the point:
+# each is defined once, here, with a name and a description, instead of in three spreadsheets.
+metrics:
+  - name: gross_sales
+    expression: { sql: "SUM(order_items.line_gross)" }
+    datatype: Decimal
+    description: Everything rung up at full price, before discounts. Counts cancelled and refunded orders too.
+    ai_context:
+      synonyms: ["gross revenue", "sticker sales", "total rung up"]
+
+  - name: discounts_given
+    expression: { sql: "SUM(order_items.discount)" }
+    datatype: Decimal
+    description: Money taken off by promotions, on every order
+    ai_context:
+      synonyms: ["promotions", "money off"]
+
+  - name: paid_revenue
+    expression: { sql: "SUM(CASE WHEN orders.status <> 'cancelled' THEN order_items.line_total ELSE 0 END)" }
+    datatype: Decimal
+    description: Money taken from customers after discounts, including orders that were later refunded. Cancelled orders are left out.
+    ai_context:
+      synonyms: ["revenue before refunds", "taken"]
+
+  - name: net_revenue
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END)" }
+    datatype: Decimal
+    description: Money kept. Completed orders only, after discounts; cancelled and refunded orders are left out. This is what "revenue" means here.
+    ai_context:
+      synonyms: ["revenue", "sales", "takings", "net sales"]
+    custom_extensions:
+      - vendor_name: COMMON
+        data: '{"owner": "finance", "certified": true}'
+
+  - name: cost_of_goods
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.quantity * products.unit_cost ELSE 0 END)" }
+    datatype: Decimal
+    description: What the completed orders cost us to make or buy
+    ai_context:
+      synonyms: ["cogs", "cost of sales"]
+
+  - name: gross_margin
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total - order_items.quantity * products.unit_cost ELSE 0 END)" }
+    datatype: Decimal
+    description: Net revenue minus cost of goods
+    ai_context:
+      synonyms: ["profit", "gross profit", "margin"]
+
+  - name: gross_margin_pct
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total - order_items.quantity * products.unit_cost ELSE 0 END) / NULLIF(SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END), 0)" }
+    datatype: Decimal
+    description: Gross margin as a fraction of net revenue (0.62 means 62%)
+    ai_context:
+      synonyms: ["margin percent", "margin %", "profitability"]
+
+  - name: discount_rate
+    expression: { sql: "SUM(order_items.discount) / NULLIF(SUM(order_items.line_gross), 0)" }
+    datatype: Decimal
+    description: Discounts as a fraction of gross sales
+    ai_context:
+      synonyms: ["promo rate", "discount share"]
+
+  - name: average_order_value
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END) / NULLIF(COUNT(DISTINCT CASE WHEN orders.status = 'completed' THEN orders.order_id END), 0)" }
+    datatype: Decimal
+    description: Net revenue divided by the number of completed orders
+    ai_context:
+      synonyms: ["AOV", "basket size", "average basket", "ticket size"]
+
+  - name: cancellation_rate
+    expression: { sql: "COUNT(DISTINCT CASE WHEN orders.status = 'cancelled' THEN orders.order_id END) / NULLIF(COUNT(DISTINCT orders.order_id), 0)" }
+    datatype: Decimal
+    description: The fraction of orders that were cancelled (0.07 means 7%)
+    ai_context:
+      synonyms: ["cancel rate", "cancelled share"]
+
+  - name: active_customers
+    expression: { sql: "COUNT(DISTINCT CASE WHEN orders.status = 'completed' THEN orders.customer_id END)" }
+    datatype: Integer
+    description: Customers with at least one completed order. Walk-in guests have no customer, so they are not counted.
+    ai_context:
+      synonyms: ["buyers", "paying customers", "customer count"]
+
+  - name: revenue_per_customer
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' AND orders.customer_id IS NOT NULL THEN order_items.line_total ELSE 0 END) / NULLIF(COUNT(DISTINCT CASE WHEN orders.status = 'completed' THEN orders.customer_id END), 0)" }
+    datatype: Decimal
+    description: Net revenue from known customers divided by the number of active customers. Guest orders are left out of both sides.
+    ai_context:
+      synonyms: ["spend per customer", "customer value"]
+
+  # Time-series metrics. They use window functions, so they only make sense grouped by calendar.month.
+  - name: cumulative_net_revenue
+    expression: { sql: "SUM(SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END)) OVER (ORDER BY calendar.month)" }
+    datatype: Decimal
+    description: Running total of net revenue. Group by calendar.month.
+    ai_context:
+      synonyms: ["running total", "year to date", "ytd revenue"]
+
+  - name: revenue_vs_previous_month
+    expression: { sql: "SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END) - LAG(SUM(CASE WHEN orders.status = 'completed' THEN order_items.line_total ELSE 0 END)) OVER (ORDER BY calendar.month)" }
+    datatype: Decimal
+    description: Net revenue minus the previous month's. Empty for the first month. Group by calendar.month.
+    ai_context:
+      synonyms: ["month over month", "mom change", "monthly change"]

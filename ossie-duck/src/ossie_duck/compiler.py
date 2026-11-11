@@ -240,12 +240,38 @@ def _plan_joins(
     return root, joins, used
 
 
+def _value_columns(agg: exp.Expression) -> list[exp.Column]:
+    """The columns an aggregate adds up, leaving out those only used to *decide* (CASE/IF conditions)."""
+    out = []
+    for col in agg.find_all(exp.Column):
+        node, in_condition = col, False
+        while node is not agg and node.parent is not None:
+            if isinstance(node.parent, exp.If) and node.parent.args.get("this") is node:
+                in_condition = True
+                break
+            node = node.parent
+        if not in_condition:
+            out.append(col)
+    return out
+
+
 def _fanout_warnings(metric: Metric, tree: exp.Expression, root: str) -> list[str]:
+    """Warn when an aggregate adds up values that live on the "one" side of a join.
+
+    Every root row carries a copy of its parent's values, so ``SUM(customers.score)`` counts each
+    customer once per order. No warning is given when the aggregate also adds up a root field
+    (``SUM(items.amount * products.margin)``), or when the other dataset's fields only decide
+    which rows count (``SUM(CASE WHEN orders.status = 'ok' THEN items.amount END)``): in both
+    cases the value being added belongs to each root row.
+    """
     out: list[str] = []
     for agg in tree.find_all(exp.AggFunc):
         if isinstance(agg, (exp.Min, exp.Max, exp.AnyValue)) or agg.find(exp.Distinct):
             continue
-        others = {c.table for c in agg.find_all(exp.Column)} - {root}
+        values = _value_columns(agg)
+        if any(c.table == root for c in values):
+            continue
+        others = {c.table for c in values} - {root}
         if others:
             out.append(
                 f"metric {metric.ref!r} aggregates fields of {', '.join(sorted(others))} over the joined "

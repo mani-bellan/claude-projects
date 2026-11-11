@@ -184,6 +184,23 @@ def test_overcount_warning_for_aggregates_over_the_one_side(doc):
     assert not compile_(doc, QueryRequest(metrics=["score_max", "n_cust", "revenue"])).warnings
 
 
+def test_overcount_warning_ignores_fields_that_only_decide_which_rows_count(doc):
+    doc["datasets"][1]["fields"].append({"name": "tier", "expression": {"sql": "tier"}})
+    doc["metrics"] += [
+        # the customer field is only a condition; the amount being added is a root field
+        {"name": "vip_revenue", "expression": {"sql": "SUM(CASE WHEN customers.region = 'N' THEN orders.amount ELSE 0 END)"}},
+        # a root field is multiplied in, so each row carries its own value
+        {"name": "weighted", "expression": {"sql": "SUM(orders.amount * customers.score)"}},
+        # the value being added is on the customer side: repeats once per order
+        {"name": "score_when_big", "expression": {"sql": "SUM(CASE WHEN orders.amount > 10 THEN customers.score END)"}},
+        {"name": "count_by_flag", "expression": {"sql": "SUM(CASE WHEN customers.region = 'N' THEN 1 ELSE 0 END)"}},
+    ]
+    assert not compile_(doc, QueryRequest(metrics=["vip_revenue", "weighted"])).warnings
+    assert compile_(doc, QueryRequest(metrics=["score_when_big"])).warnings
+    # counting root rows that match a condition on the other side is a correct count of root rows
+    assert not compile_(doc, QueryRequest(metrics=["count_by_flag"])).warnings
+
+
 def test_a_bare_bare_metric_prefers_the_model_scoped_one(doc):
     doc["metrics"].append({"name": "total", "expression": {"sql": "SUM(orders.amount) * 2"}})
     assert "* 2" in compile_(doc, QueryRequest(metrics=["total"])).sql

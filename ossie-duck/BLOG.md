@@ -154,6 +154,24 @@ I rerun the same command, and India drops from 231.25 to 219.25. UK, USA and Ger
 
 That's the promise of Ossie, shown working. It's the difference between "we should align on this metric" and the metric actually being aligned.
 
+## Scaling up: a six-store coffee chain
+
+Two tables is a good start, but a real business is messier. So the repo also has a bigger example: a six-store coffee chain with a year of made-up orders (650 orders, 1,162 order lines, generated the same way on every machine). The model has six tables, fifteen metrics, and the awkward cases real data has: cancelled orders, refunds, discounts, and walk-in guests with no customer on file.
+
+![The coffee-chain model in the interactive page, with the net_revenue metric selected](docs/graph-interactive-coffee-chain.png)
+
+It shows more of what an Ossie model can express:
+
+- **Joins that chain.** Order lines belong to orders, and orders belong to customers, stores and days. Ask for revenue by city and the engine follows the chain by itself.
+- **Three kinds of "revenue", each defined once.** Gross sales, paid revenue and net revenue give 7,048.62, 6,494.68 and 6,170.62 on the same data. All three are correct and they answer different questions. The model's AI instructions say that "revenue" means net revenue, so nobody gets the wrong one by accident. This is the argument at the start of this post, made concrete.
+- **Real business metrics.** Margin by category shows tea keeping 82% of each sale while merchandise keeps only 54%. Merchandise brings in more money than food, but earns less from it. Cancellation rate by city ranges from about 3% in Manchester to 10% in Austin.
+- **Time-series metrics.** A running total and a change from last month, written with window functions. Forget to group by month and the tool answers with a hint, not a crash.
+- **Dialects.** The month field is written once for DuckDB and once for Snowflake, in the same file. One calendar field exists for Snowflake only, so this engine says plainly that it cannot run it instead of guessing.
+- **AI context.** Instructions, example questions and synonyms ("takings" means net revenue, "outlets" means stores) travel with the model, so an assistant can find the right metric from the words people actually use.
+- **A server for one country.** A mandatory filter limits every question to the UK. Even when a caller asks for India's numbers, the filter stays, and they get nothing back.
+
+Every number above is recomputed in plain Python in the tests, straight from the generated rows, and every command in the README is run as written before it was published.
+
 ## Why I'm comfortable letting an AI use it
 
 The MCP server is where it gets interesting for AI. A common worry is that an assistant writing SQL against your database might get it wrong, run something expensive, or touch data it shouldn't.
@@ -174,7 +192,7 @@ None of this makes it production-ready on its own. It does mean the safe path is
 
 **Most of the engineering is in the unglamorous parts.** The core idea, turning names into joins and SQL, fits in a small compiler. Most of the work went into the edges: validating the model with helpful messages, refusing ambiguous questions instead of guessing, and making error messages tell a newcomer what to do next.
 
-**Tests earned their keep.** The project has 214 automated tests, many of which compare results with hand-written SQL. They caught real bugs, including a query-timeout test that was itself too heavy and filled the disk of my sandbox. I replaced it with a streaming test that runs in a fraction of a second.
+**Tests earned their keep.** The project has 255 automated tests, many of which compare results with hand-written SQL. They caught real bugs, including a query-timeout test that was itself too heavy and filled the disk of my sandbox. I replaced it with a streaming test that runs in a fraction of a second.
 
 **The AI tooling is moving fast.** The MCP SDK I used had renamed its main class between major versions, and its default behaviour hides tool error messages from the model. I had to map expected errors explicitly so the assistant would see "did you mean `revenue`?" instead of a generic failure.
 

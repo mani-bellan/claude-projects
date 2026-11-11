@@ -1,0 +1,13 @@
+product_id,product_name,category,unit_price,unit_cost
+1,Espresso,Coffee,126.00,35.00
+2,Cappuccino,Coffee,168.00,50.00
+3,Latte,Coffee,189.00,55.00
+4,Cold Brew,Coffee,210.00,60.00
+5,Filter Coffee,Coffee,95.00,25.00
+6,Masala Chai,Tea,84.00,20.00
+7,Green Tea,Tea,116.00,30.00
+8,Croissant,Bakery,140.00,55.00
+9,Blueberry Muffin,Bakery,130.00,50.00
+10,Brownie,Bakery,150.00,60.00
+11,Ceramic Mug,Merchandise,450.00,220.00
+12,Coffee Beans 1kg,Merchandise,1200.00,700.00

@@ -6,6 +6,7 @@ import argparse
 import csv
 import io
 import json
+import os
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -194,7 +195,7 @@ def cmd_graph(args: argparse.Namespace) -> int:
     elif fmt == "json":
         text = g.to_json(graph)
     else:
-        text = g.to_mermaid(graph, fields=args.fields, synonyms=not args.no_synonyms)
+        text = g.to_mermaid(graph, fields=args.fields, synonyms=not args.no_synonyms, metrics=not args.no_metrics)
         if args.output and Path(args.output).suffix.lower() == ".md":
             text = f"```mermaid\n{text}```\n"
     if args.output:
@@ -405,6 +406,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--format", choices=["mermaid", "html", "json"], help="default: from the -o extension, else mermaid")
     p.add_argument("--fields", action="store_true", help="Mermaid only: also draw every field (best for small models; the HTML page has a toggle)")
     p.add_argument("--no-synonyms", action="store_true", help="Mermaid only: leave out the synonyms")
+    p.add_argument("--no-metrics", action="store_true", help="Mermaid only: draw just the datasets and how they connect (the shape of the model)")
     p.add_argument("--title", help="HTML only: page title")
     p.set_defaults(func=cmd_graph)
 
@@ -479,6 +481,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except OssieError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    except BrokenPipeError:  # e.g. `ossie-duck list MODEL | head`: the reader left early, which is not an error
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
     except duckdb.Error as exc:  # e.g. a file that is not a DuckDB database
         print(f"error: {str(exc).splitlines()[0]}", file=sys.stderr)
         return 1

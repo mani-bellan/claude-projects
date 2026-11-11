@@ -12,6 +12,7 @@ ossie-duck reads one file that says what your business terms mean ("revenue", "a
 - [Quickstart: 5 minutes, nothing else to install](#quickstart-5-minutes-nothing-else-to-install)
 - [Hands-on: a coffee shop](#hands-on-a-coffee-shop)
 - [See your model as a graph](#see-your-model-as-a-graph) (Mermaid diagram or interactive page)
+- [A bigger example: the coffee chain](#a-bigger-example-the-coffee-chain)
 - [Three ways to use it](#three-ways-to-use-it): [command line](#1-the-command-line), [REST API](#2-rest-api-for-dashboards-and-apps), [AI assistants](#3-ai-assistants-mcp), [Python](#4-from-python)
 - [How it works (for the technically curious)](#how-it-works-for-the-technically-curious)
 - [Writing your own model](#writing-your-own-model)
@@ -400,7 +401,7 @@ Then **double-click `graph.html`** to open it in your browser. It is one self-co
 - **Drag** a node to move it, **scroll** to zoom, drag the background to pan.
 - **Click** a node for its description, formula, type and connections.
 - **Search** ("Find a name") highlights matches, including synonyms, so you can see what a word like "turnover" maps to.
-- **Tick "Fields"** to see every column and which metric reads it:
+- **Untick "Metrics"** to see only the tables and how they connect. **Tick "Fields"** to see every column and which metric reads it:
 
 ![The same graph with fields shown](docs/graph-interactive-fields.png)
 
@@ -421,9 +422,278 @@ The bundled TPC-DS model has 5 datasets and 9 metrics, each with several synonym
 | `... -o graph.mmd` or `--format mermaid` | plain Mermaid text | Mermaid editors and renderers |
 | `... -o graph.html` | the interactive page | exploring, presenting, sharing by email |
 | `... -o graph.json` | nodes and edges as JSON | feeding other tools, or drawing it your own way |
-| `--fields` / `--no-synonyms` | more or less detail (Mermaid) | small models / big models |
+| `--fields` / `--no-synonyms` / `--no-metrics` | more or less detail (Mermaid) | small models / big models; `--no-metrics --no-synonyms` draws just the tables and their joins |
 
 How it is built, for the curious: the graph is read straight from the model file, with no database needed. A metric's "uses" arrows come from the field names found in its formula (so `SUM(orders.line_total)` points at `orders.line_total`). Mermaid drawings of very large models get hard to read, so for those use the HTML page. The page includes your table names and formulas, so treat it like the model file itself when sharing.
+
+---
+
+## A bigger example: the coffee chain
+
+The coffee shop has two tables and a handful of metrics, which is right for learning. Real businesses are messier. `examples/coffee_chain` models a **six-store chain** with a year of orders: six tables, fifteen metrics, window functions, several SQL dialects, and a server that shows each manager only their own country.
+
+The data is **made up and generated on your machine** (650 orders, 1,162 order lines). A small built-in random number generator is used, so you get exactly the same data and the same numbers as everyone else, on any computer.
+
+| What it adds | Where to see it |
+|---|---|
+| **Six tables joined in a chain** (lines belong to orders, orders to customers, stores and days) | the diagram below; questions 2 to 5 |
+| **Three different "revenue" numbers**, each defined once with a clear name | question 1 |
+| **Margins, rates and per-customer metrics** | questions 2, 3 and 5 |
+| **Time-series metrics** (running total, change from last month) built on window functions | question 4 |
+| **Dialects**: the same field written for DuckDB and for Snowflake | question 6 |
+| **AI context**: instructions, example questions and synonyms such as "takings" | question 7 |
+| **A server limited to one country**, using a mandatory base filter | question 8 |
+| **Vendor notes** (`custom_extensions`) that Ossie carries and this engine ignores | `coffee_chain_model.yaml` |
+
+This is the shape of the model. `order_items` is the "many" side: every row is one product on one order. Everything else is reached by following the arrows, and you never write a join:
+
+```mermaid
+flowchart LR
+  n0[("order_items  (key: item_id)")]
+  n1[("orders  (key: order_id)")]
+  n2[("products  (key: product_id)")]
+  n3[("customers  (key: customer_id)")]
+  n4[("stores  (key: store_id)")]
+  n5[("calendar  (key: date_key)")]
+  n0 -->|"many to one: order_id = order_id"| n1
+  n0 -->|"many to one: product_id = product_id"| n2
+  n1 -->|"many to one: customer_id = customer_id"| n3
+  n1 -->|"many to one: store_id = store_id"| n4
+  n1 -->|"many to one: order_date = date_key"| n5
+  classDef dataset fill:#e6f6ec,stroke:#2f855a,color:#12361f
+  classDef metric fill:#fff3d6,stroke:#b7791f,color:#3b2a06
+  classDef field fill:#eef2f7,stroke:#64748b,color:#1e293b
+  classDef synonym fill:#f3e8ff,stroke:#805ad5,color:#3b1f66
+  class n0,n1,n2,n3,n4,n5 dataset
+```
+
+**Set it up** (with the environment active; this is the same idea as the coffee shop):
+
+```bash
+cd examples/coffee_chain
+python build_db.py
+```
+
+```
+built .../examples/coffee_chain/coffee_chain.duckdb
+```
+
+Then check the model:
+
+```bash
+ossie-duck validate coffee_chain_model.yaml
+```
+
+```
+WARNING: datasets[5] (calendar).fields[7] (iso_week_snowflake): no expression this tool can run (declared dialects: ['SNOWFLAKE'])
+coffee_chain_model.yaml: OK - model 'coffee_chain', 6 datasets, 5 relationships, 15 metrics
+```
+
+The model is valid. The warning is on purpose: one calendar field is written for Snowflake only, and this engine tells you it cannot run it (question 6).
+
+### 1. "What was revenue?" Three answers, one definition each
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m gross_sales,paid_revenue,net_revenue
+```
+
+```
+gross_sales  paid_revenue  net_revenue
+-----------  ------------  -----------
+   7,048.62      6,494.68     6,170.62
+(1 row)
+```
+
+All three are correct, and they answer different questions. **Gross sales** is everything rung up at full price, cancelled and refunded orders included. **Paid revenue** drops cancelled orders and applies discounts. **Net revenue** also drops refunded orders: it is the money the business kept. The model says that **"revenue" means net revenue** (see the synonyms in `coffee_chain_model.yaml` and its `ai_context`), so a person or an AI assistant that asks for "revenue" gets 6,170.62, not one of the others by accident.
+
+### 2. Which kind of product earns the most margin?
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m net_revenue,gross_margin,gross_margin_pct -d products.category --order gross_margin_pct:desc
+```
+
+```
+category     net_revenue  gross_margin  gross_margin_pct
+-----------  -----------  ------------  ----------------
+Tea               533.96        438.76            0.8217
+Coffee          3,508.46      2,768.86            0.7892
+Food            1,059.40        675.70            0.6378
+Merchandise     1,068.80        572.30            0.5355
+(4 rows)
+```
+
+Merchandise brings in more than food, but keeps the least of each sale. The cost of each product lives in the `products` table: the engine found it by following `order_items` to `products` by itself.
+
+### 3. Where do orders get cancelled?
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m net_revenue,cancellation_rate -d stores.city --order cancellation_rate:desc
+```
+
+```
+city        net_revenue  cancellation_rate
+----------  -----------  -----------------
+Austin         1,120.25             0.1008
+Mumbai         1,358.70             0.0809
+Bengaluru        829.72             0.0707
+London         1,384.40             0.0638
+Seattle          761.57             0.0568
+Manchester       715.98             0.0299
+(6 rows)
+```
+
+Austin cancels more than one order in ten; Manchester fewer than one in thirty. Here the engine followed `order_items` to `orders` to `stores`: a chain of two joins.
+
+### 4. The year as a trend: running total and change from last month
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m net_revenue,cumulative_net_revenue,revenue_vs_previous_month -d calendar.month
+```
+
+```
+month    net_revenue  cumulative_net_revenue  revenue_vs_previous_month
+-------  -----------  ----------------------  -------------------------
+2025-01       330.72                  330.72                       NULL
+2025-02       388.96                  719.68                      58.24
+2025-03       393.98                1,113.66                       5.02
+2025-04       528.70                1,642.36                     134.72
+2025-05       532.93                2,175.29                       4.23
+2025-06       281.86                2,457.15                    -251.07
+2025-07       450.03                2,907.18                     168.17
+2025-08       580.12                3,487.30                     130.09
+2025-09       589.20                4,076.50                       9.08
+2025-10       701.17                4,777.67                     111.97
+2025-11       684.66                5,462.33                     -16.51
+2025-12       708.29                6,170.62                      23.63
+(12 rows)
+```
+
+June dipped by 251.07 and December was the best month. The running total ends at 6,170.62, the same net revenue as in question 1. January's change is `NULL` because there is no earlier month to compare with.
+
+These two metrics use window functions, so they only make sense **grouped by month**. If you forget, you get a hint, not a crash:
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m cumulative_net_revenue -d stores.country
+```
+
+```
+error: DuckDB rejected the generated SQL: Binder Error: column "month" must appear in the GROUP BY clause or must be part of an aggregate function.
+
+Hint: a metric that works over time (a running total, or a change from the previous period) needs the column it orders by as a dimension. Read the metric's description and add that dimension (for example -d calendar.month).
+```
+
+(The generated SQL follows the hint on screen.) The metric's description and the model's AI instructions both say "group by calendar.month", so an AI assistant is told too.
+
+### 5. Orders with no customer
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m net_revenue,average_order_value -d customers.country --order net_revenue:desc
+```
+
+```
+country  net_revenue  average_order_value
+-------  -----------  -------------------
+India       1,717.20              10.4073
+UK          1,542.68              11.0191
+USA         1,511.96              10.4273
+NULL        1,398.78              11.4654
+(4 rows)
+```
+
+The `NULL` row is the **walk-in guests**: orders with no customer on file, so no country. Their money is real, so it stays in revenue, and the four rows add up to 6,170.62. Customer metrics such as `active_customers` and `revenue_per_customer` leave guests out on purpose, and their descriptions say so. The engine joins towards the customer table with a LEFT JOIN, which is why guest orders are not silently dropped.
+
+### 6. One model, several databases (dialects)
+
+Ossie lets a field carry a SQL expression for each database. In `coffee_chain_model.yaml` the month is written twice:
+
+```yaml
+      - name: month
+        expression:
+          dialects:
+            - dialect: DUCKDB
+              expression: "strftime(date_key, '%Y-%m')"
+            - dialect: SNOWFLAKE
+              expression: "TO_CHAR(date_key, 'YYYY-MM')"
+```
+
+This engine runs the DuckDB version; a Snowflake tool would run the other, from the same file. The last calendar field, `iso_week_snowflake`, has **only** a Snowflake version. Asking for it gives a clear answer rather than a guess:
+
+```bash
+ossie-duck query coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    -m net_revenue -d calendar.iso_week_snowflake
+```
+
+```
+error: field calendar.iso_week_snowflake has no expression this engine can run
+```
+
+### 7. Helping AI assistants find the right thing
+
+Three parts of the Ossie `ai_context` are in use, and all of them reach an assistant through the catalog (`GET /catalog`, or the `describe_model` tool over MCP):
+
+| In the model | What the assistant sees | Example |
+|---|---|---|
+| `instructions` | rules for using the model | "Revenue means net_revenue"; "group trends by calendar.month" |
+| `examples` | sample questions | "Show cumulative revenue by month." |
+| `synonyms` | other names, on tables, fields and metrics | "takings" and "sales" point to `net_revenue`; "outlets" to `stores`; "AOV" to `average_order_value` |
+
+Run `ossie-duck list coffee_chain_model.yaml` to see every metric with its synonyms.
+
+### 8. A server that only shows one country
+
+A regional manager should see their own numbers and nothing else. A **base filter** is added to every question, and callers cannot remove it. Start a server for the UK manager (from `examples/coffee_chain`; the second terminal is only for the `curl` commands):
+
+```bash
+export OSSIE_DUCK_API_KEYS="uk-manager-key-12345"          # Windows PowerShell: $env:OSSIE_DUCK_API_KEYS="uk-manager-key-12345"
+ossie-duck serve coffee_chain_model.yaml --db coffee_chain.duckdb --rebind chain.public=main \
+    --base-filter "stores.country = 'UK'" --port 8001
+```
+
+```bash
+curl -H "Authorization: Bearer uk-manager-key-12345" \
+     "http://127.0.0.1:8001/query?metric=net_revenue&metric=orders.order_count&dimension=stores.country"
+```
+
+```
+{"columns":["country","net_revenue","order_count"],"rows":[["UK",2100.38,208]],"row_count":1,"truncated":false,"max_rows":1000,"warnings":[]}
+```
+
+Only the UK comes back. Without the filter the same question returns India 2,188.42, UK 2,100.38 and USA 1,881.82. Trying to ask for another country does not get around the filter:
+
+```bash
+curl -H "Authorization: Bearer uk-manager-key-12345" -H "Content-Type: application/json" \
+     http://127.0.0.1:8001/query -d '{"metrics": ["net_revenue"], "filters": ["stores.country = '"'"'India'"'"'"]}'
+```
+
+```
+{"columns":["net_revenue"],"rows":[[null]],"row_count":1,"truncated":false,"max_rows":1000,"warnings":[]}
+```
+
+The question was "India's revenue, within the UK", which has no rows. `ossie-duck mcp` takes the same `--base-filter` option, so an AI assistant connected to it is limited in the same way. A base filter is checked against the model when the server starts, so a typo fails immediately.
+
+### What this example cannot do (yet)
+
+A question that combines **two fact tables** (say sales and stock) is refused with a clear message, and a metric cannot be built from another metric. That is why ratios such as `gross_margin_pct` repeat their formula instead of dividing two named metrics. The first is a limit of this engine; the second is not part of the Ossie version it implements. Both are listed under [Limitations](#limitations-and-honest-caveats).
+
+### See the whole model at once
+
+```bash
+ossie-duck graph coffee_chain_model.yaml -o graph.html
+```
+
+![The coffee-chain model in the interactive page, with the net_revenue metric selected](docs/graph-interactive-coffee-chain.png)
+
+Click `net_revenue` to read its meaning, formula and synonyms. Untick **Metrics** to leave just the tables and how they join:
+
+![The same page with metrics hidden](docs/graph-interactive-coffee-chain-shape.png)
+
+You can open [`docs/coffee_chain_graph.html`](docs/coffee_chain_graph.html) without running anything (download it, then open it in a browser).
 
 ---
 
@@ -862,7 +1132,8 @@ Install extras: `".[serve]"` (REST), `".[mcp]"` (MCP, needs the `mcp` 2.x SDK), 
 ## Limitations and honest caveats
 
 - **One fact table per question.** Questions that combine several fact tables, and ambiguous join paths (two relationships between the same datasets), give a clear error rather than a guess.
-- **Learning-sized.** It has 214 automated tests that compare results with hand-written SQL, and the servers were checked as real processes, but it is not load-tested. For production, look at the official Apache Ossie tooling and DuckDB's community `ossie` extension (`INSTALL ossie FROM community`).
+- **Time-series metrics need their time column.** A metric that uses a window function (a running total, a change from last month) works only when the question is grouped by the column it orders by, such as `calendar.month`. Otherwise you get a hint saying so.
+- **Learning-sized.** It has 255 automated tests that compare results with hand-written SQL, and the servers were checked as real processes, but it is not load-tested. For production, look at the official Apache Ossie tooling and DuckDB's community `ossie` extension (`INSTALL ossie FROM community`).
 - **Draft spec.** It implements `0.2.0.dev0` only and rejects other versions with a clear message.
 - **Dialects.** Expressions in `OSSIE_SQL_2026`, `ANSI_SQL` and `DUCKDB` run as-is on DuckDB. A field or metric that only has another dialect (such as `SNOWFLAKE`) is reported and skipped, and only fails if a question uses it.
 - **Not supported by the spec version yet:** fields that refer to other fields, metrics that refer to other metrics, datasets built from other datasets. `custom_extensions` are carried but not interpreted.
@@ -896,6 +1167,7 @@ ossie-duck/
     schema/        ossie-schema.json (from apache/ossie, spec 0.2.0.dev0)
   examples/
     coffee_shop/   the walkthrough: CSVs, build_db.py, coffee_shop_model.yaml
+    coffee_chain/  the bigger example: generated data, build_db.py, coffee_chain_model.yaml
     tpcds_semantic_model.yaml   official Apache Ossie example
   docs/            sample graph pages (HTML) and the images used in this README and the blog
   tests/

@@ -8,7 +8,7 @@ from typing import Any
 import duckdb
 
 from .compiler import CompiledQuery, QueryRequest, compile_query, _source_sql
-from .errors import QueryError
+from .errors import GROUP_BY_HINT, QueryError, needs_group_by_hint
 from .model import SemanticModel
 
 
@@ -48,8 +48,10 @@ class Engine:
         self.con = con if con is not None else duckdb.connect()
         self.rebind = dict(rebind or {})
 
-    def _rebind_hint(self, exc: Exception) -> str:
+    def _hint(self, exc: Exception) -> str:
         """When a table is missing, tell the reader how the model names its tables and how to map them."""
+        if needs_group_by_hint(str(exc)):
+            return f"\n\n{GROUP_BY_HINT}"
         if "Catalog Error" not in str(exc):
             return ""
         named = [ds.source for ds in self.model.datasets.values() if "." in ds.source and " " not in ds.source.strip()]
@@ -73,7 +75,7 @@ class Engine:
         except duckdb.Error as exc:
             headline = str(exc).splitlines()[0]
             raise QueryError(
-                f"DuckDB rejected the generated SQL: {headline}{self._rebind_hint(exc)}\n\nGenerated SQL:\n{compiled.sql}"
+                f"DuckDB rejected the generated SQL: {headline}{self._hint(exc)}\n\nGenerated SQL:\n{compiled.sql}"
             ) from exc
         return QueryResult(compiled, columns, rows)
 
@@ -85,5 +87,5 @@ class Engine:
                 source = _source_sql(ds.source, self.rebind)
                 self.con.execute(f"SELECT * FROM {source} LIMIT 0")
             except (duckdb.Error, QueryError) as exc:
-                problems.append(f"dataset {ds.name}: {str(exc).splitlines()[0]}{self._rebind_hint(exc)}")
+                problems.append(f"dataset {ds.name}: {str(exc).splitlines()[0]}{self._hint(exc)}")
         return problems

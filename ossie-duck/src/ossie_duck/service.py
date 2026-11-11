@@ -24,7 +24,7 @@ from typing import Any, Mapping, Sequence
 import duckdb
 
 from .compiler import QueryRequest, compile_query, validate_filter
-from .errors import QueryError
+from .errors import GROUP_BY_HINT, QueryError, needs_group_by_hint
 from .model import SemanticModel
 
 DEFAULT_MAX_ROWS = 1000
@@ -91,6 +91,7 @@ class SemanticService:
             "name": m.name,
             "description": m.description,
             "instructions": m.ai_instructions,
+            "examples": list(m.ai_examples),
             "spec_version": m.version,
             "limits": {"max_rows": self.max_rows, "timeout_s": self.timeout_s},
             "metrics": [
@@ -188,7 +189,8 @@ class SemanticService:
         except duckdb.Error as exc:
             if timed_out.is_set():
                 raise QueryError(f"the query ran longer than the {self.timeout_s:g}s limit and was cancelled") from exc
-            raise QueryError(f"the database rejected the query: {str(exc).splitlines()[0][:300]}") from exc
+            hint = f" {GROUP_BY_HINT}" if needs_group_by_hint(str(exc)) else ""
+            raise QueryError(f"the database rejected the query: {str(exc).splitlines()[0][:300]}{hint}") from exc
         finally:
             if timer is not None:
                 timer.cancel()

@@ -112,6 +112,20 @@ def test_full_view_shows_fields_and_field_level_links(coffee):
     assert USES_DATASET not in kinds(v, "edges")
 
 
+def test_without_metrics_only_the_shape_of_the_model_is_left(coffee):
+    v = build_graph(coffee).view(metrics=False, synonyms=False)
+    assert kinds(v) == [DATASET]
+    assert kinds(v, "edges") == [RELATIONSHIP]
+
+
+def test_hiding_metrics_also_hides_their_synonyms_but_keeps_those_of_datasets(doc):
+    doc["datasets"][0]["ai_context"] = {"synonyms": ["table alias"]}
+    doc["metrics"][0]["ai_context"] = {"synonyms": ["metric alias"]}
+    v = build_graph(parse_model(doc)).view(metrics=False)
+    labels = {n.label for n in v.nodes if n.kind == SYNONYM}
+    assert labels == {"table alias"}
+
+
 def test_without_synonyms_no_synonym_node_or_edge_remains(coffee):
     v = build_graph(coffee).view(fields=True, synonyms=False)
     assert SYNONYM not in kinds(v) and SYNONYM_OF not in kinds(v, "edges")
@@ -140,6 +154,12 @@ def test_mermaid_full_nests_fields_inside_their_dataset(coffee):
     text = to_mermaid(build_graph(coffee), fields=True)
     assert text.count("subgraph") == 2 and text.count("\n  end\n") == 2
     assert '("order_month (time)")' in text  # time fields are marked
+
+
+def test_mermaid_without_metrics(coffee):
+    text = to_mermaid(build_graph(coffee), metrics=False, synonyms=False)
+    assert "{{" not in text and "classDef metric" in text and "class n" in text
+    assert text.count("many to one") == 1 and "uses" not in text
 
 
 def test_mermaid_without_synonyms(coffee):
@@ -207,6 +227,17 @@ def test_html_cannot_be_broken_by_text_in_the_model(doc):
     assert "&lt;/title&gt;" in html
 
 
+def test_html_page_has_a_toggle_for_each_kind_of_node(coffee):
+    html = to_html(build_graph(coffee))
+    for control in ('id="showMetrics"', 'id="showFields"', 'id="showSyn"'):
+        assert control in html
+
+
+def test_html_page_clears_its_details_panel_when_the_selected_node_is_hidden():
+    html = to_html(build_graph(parse_model(COFFEE.read_text())))
+    assert "if (selected && !selected.vis)" in html
+
+
 def test_html_page_uses_textcontent_not_innerhtml():
     html = to_html(build_graph(parse_model(COFFEE.read_text())))
     assert "innerHTML" not in html and "insertAdjacentHTML" not in html and "document.write" not in html
@@ -239,6 +270,11 @@ def test_cli_prints_mermaid_by_default(capsys):
 def test_cli_fields_flag(capsys):
     code, out, _ = run(capsys, "graph", COFFEE, "--fields")
     assert code == 0 and "subgraph" in out
+
+
+def test_cli_no_metrics_flag(capsys):
+    code, out, _ = run(capsys, "graph", COFFEE, "--no-metrics", "--no-synonyms")
+    assert code == 0 and "{{" not in out and "also called" not in out and "many to one" in out
 
 
 def test_cli_no_synonyms_flag(capsys):
@@ -299,10 +335,20 @@ def test_readme_graphs_are_exactly_what_the_tool_prints(coffee):
     assert to_mermaid(build_graph(coffee), fields=True) in blocks, "README --fields diagram is stale"
 
 
+CHAIN = COFFEE.parents[1] / "coffee_chain" / "coffee_chain_model.yaml"
+
+
+def test_readme_shows_the_coffee_chain_shape_exactly_as_the_tool_prints_it():
+    blocks = re.findall(r"^```mermaid\n(flowchart LR\n.*?)^```", README.read_text(), re.S | re.M)
+    shape = to_mermaid(build_graph(parse_model(CHAIN.read_text())), metrics=False, synonyms=False)
+    assert shape in blocks, "README coffee-chain diagram is stale: re-run `ossie-duck graph ... --no-metrics --no-synonyms`"
+
+
 @pytest.mark.parametrize(
     "html_name, model_path",
     [
         ("coffee_shop_graph.html", COFFEE),
+        ("coffee_chain_graph.html", CHAIN),
         ("tpcds_graph.html", COFFEE.parents[1] / "tpcds_semantic_model.yaml"),
     ],
 )

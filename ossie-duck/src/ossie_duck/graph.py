@@ -73,10 +73,14 @@ class Graph:
             "edges": [{"source": e.source, "target": e.target, "kind": e.kind, "label": e.label} for e in self.edges],
         }
 
-    def view(self, *, fields: bool = False, synonyms: bool = True) -> "Graph":
-        """The subgraph to draw: overview (``fields=False``) or full, with or without synonyms."""
+    def view(self, *, fields: bool = False, synonyms: bool = True, metrics: bool = True) -> "Graph":
+        """The subgraph to draw: overview (``fields=False``) or full; with or without synonyms and metrics."""
         hidden_edges = {USES_DATASET} if fields else {HAS_FIELD, USES_FIELD}
-        keep = {n.id for n in self.nodes if (fields or n.kind != FIELD) and (synonyms or n.kind != SYNONYM)}
+        keep = {
+            n.id
+            for n in self.nodes
+            if (fields or n.kind != FIELD) and (synonyms or n.kind != SYNONYM) and (metrics or n.kind != METRIC)
+        }
         # a synonym whose target is hidden would dangle, so it is dropped below
         edges = [
             e for e in self.edges
@@ -210,9 +214,9 @@ def _q(text: str, limit: int = 70) -> str:
     return flat.replace("&", "#amp;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
 
 
-def to_mermaid(graph: Graph, *, fields: bool = False, synonyms: bool = True) -> str:
+def to_mermaid(graph: Graph, *, fields: bool = False, synonyms: bool = True, metrics: bool = True) -> str:
     """Render a Mermaid ``flowchart``. Paste it into a README or any Mermaid viewer."""
-    view = graph.view(fields=fields, synonyms=synonyms)
+    view = graph.view(fields=fields, synonyms=synonyms, metrics=metrics)
     ids = {n.id: f"n{i}" for i, n in enumerate(view.nodes)}
     lines = ["flowchart LR"]
 
@@ -364,6 +368,7 @@ _HTML = r"""<!doctype html>
   <div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div>
   <div class="controls">
     <input id="search" type="search" placeholder="Find a name…" aria-label="Find a node by name">
+    <label><input type="checkbox" id="showMetrics" checked> Metrics</label>
     <label><input type="checkbox" id="showFields"> Fields</label>
     <label><input type="checkbox" id="showSyn" checked> Synonyms</label>
     <button id="reset" type="button">Reset view</button>
@@ -412,14 +417,15 @@ _HTML = r"""<!doctype html>
   var edges = data.edges.map(function (e) { return { s: byId[e.source], t: byId[e.target], kind: e.kind, label: e.label || "", vis: true }; })
     .filter(function (e) { return e.s && e.t; });
 
-  var showFields = document.getElementById("showFields"), showSyn = document.getElementById("showSyn");
+  var showFields = document.getElementById("showFields"), showSyn = document.getElementById("showSyn"), showMetrics = document.getElementById("showMetrics");
   function applyVisibility() {
-    nodes.forEach(function (n) { n.vis = !((n.kind === "field" && !showFields.checked) || (n.kind === "synonym" && !showSyn.checked)); });
+    nodes.forEach(function (n) { n.vis = !((n.kind === "field" && !showFields.checked) || (n.kind === "synonym" && !showSyn.checked) || (n.kind === "metric" && !showMetrics.checked)); });
     edges.forEach(function (e) {
       var kindOk = showFields.checked ? e.kind !== "uses_dataset" : (e.kind !== "has_field" && e.kind !== "uses_field");
       e.vis = kindOk && e.s.vis && e.t.vis;
     });
     nodes.forEach(function (n) { if (n.kind === "synonym" && n.vis && !edges.some(function (e) { return e.vis && e.s === n; })) n.vis = false; });
+    if (selected && !selected.vis) { selected = null; showDetails(null); }  // the selected node was hidden
     draw(); alpha = 1; tick();
   }
 
@@ -488,20 +494,21 @@ _HTML = r"""<!doctype html>
   function step() {
     var vis = nodes.filter(function (n) { return n.vis; });
     var i, j, a, b, dx, dy, d2, d, f;
+    var rep = 26000 * Math.max(1, vis.length / 10);  // bigger graphs push harder, so they spread out
     for (i = 0; i < vis.length; i++) for (j = i + 1; j < vis.length; j++) {
       a = vis[i]; b = vis[j]; dx = b.x - a.x; dy = b.y - a.y; d2 = dx * dx + dy * dy + 0.01; d = Math.sqrt(d2);
-      f = 26000 / d2 * alpha; a.vx -= dx / d * f; a.vy -= dy / d * f; b.vx += dx / d * f; b.vy += dy / d * f;
+      f = rep / d2 * alpha; a.vx -= dx / d * f; a.vy -= dy / d * f; b.vx += dx / d * f; b.vy += dy / d * f;
       var minX = (a.w + b.w) / 2 + 14, minY = (a.h + b.h) / 2 + 10;  // keep boxes apart
       if (Math.abs(dx) < minX && Math.abs(dy) < minY) { var push = 1.5 * alpha; if (Math.abs(dx) / minX > Math.abs(dy) / minY) { a.vx -= Math.sign(dx || 1) * push; b.vx += Math.sign(dx || 1) * push; } else { a.vy -= Math.sign(dy || 1) * push; b.vy += Math.sign(dy || 1) * push; } }
     }
     edges.forEach(function (e) {
       if (!e.vis) return;
-      var want = e.kind === "relationship" ? 230 : e.kind === "synonym_of" ? 95 : e.kind === "has_field" ? 120 : 150;
+      var want = e.kind === "relationship" ? 300 : e.kind === "synonym_of" ? 95 : e.kind === "has_field" ? 120 : 190;
       var s = e.s, t = e.t; dx = t.x - s.x; dy = t.y - s.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
-      f = (d - want) * 0.02 * alpha; s.vx += dx / d * f; s.vy += dy / d * f; t.vx -= dx / d * f; t.vy -= dy / d * f;
+      f = (d - want) * (e.kind === "relationship" ? 0.05 : 0.02) * alpha; s.vx += dx / d * f; s.vy += dy / d * f; t.vx -= dx / d * f; t.vy -= dy / d * f;
     });
     vis.forEach(function (n) {
-      n.vx -= n.x * 0.004 * alpha; n.vy -= n.y * 0.004 * alpha;
+      n.vx -= n.x * 0.0018 * alpha; n.vy -= n.y * 0.0018 * alpha;
       if (!n.fixed) { n.x += n.vx; n.y += n.vy; }
       n.vx *= 0.6; n.vy *= 0.6;
     });
@@ -593,7 +600,7 @@ _HTML = r"""<!doctype html>
 
   document.getElementById("search").addEventListener("input", function (ev) { query = ev.target.value; highlight(); });
   document.getElementById("reset").addEventListener("click", function () { selected = null; query = ""; document.getElementById("search").value = ""; highlight(); showDetails(null); alpha = 1; tick(); });
-  showFields.addEventListener("change", applyVisibility); showSyn.addEventListener("change", applyVisibility);
+  showFields.addEventListener("change", applyVisibility); showSyn.addEventListener("change", applyVisibility); showMetrics.addEventListener("change", applyVisibility);
   window.addEventListener("resize", fit);
   showSyn.checked = data.nodes.length <= 40;  // big models start uncluttered; tick "Synonyms" to add them
   applyVisibility();
