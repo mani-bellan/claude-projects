@@ -170,6 +170,10 @@ It shows more of what an Ossie model can express:
 - **AI context.** Instructions, example questions and synonyms ("takings" means net revenue, "outlets" means stores) travel with the model, so an assistant can find the right metric from the words people actually use.
 - **A server for one country.** A mandatory filter limits every question to the UK. Even when a caller asks for India's numbers, the filter stays, and they get nothing back.
 
+I also put a dashboard on top, built with Streamlit. Its code has no SQL and no definition of revenue: it asks the model for `net_revenue` by name, and a test fails if SQL ever sneaks in. Each chart has a "How was this calculated?" box showing the model's description and the query it generated, and a "view as UK manager" switch applies a mandatory filter so that manager only ever sees UK numbers.
+
+![The dashboard on the semantic model](docs/dashboard-head-office.png)
+
 Every number above is recomputed in plain Python in the tests, straight from the generated rows, and every command in the README is run as written before it was published.
 
 ## Why I'm comfortable letting an AI use it
@@ -192,7 +196,7 @@ None of this makes it production-ready on its own. It does mean the safe path is
 
 **Most of the engineering is in the unglamorous parts.** The core idea, turning names into joins and SQL, fits in a small compiler. Most of the work went into the edges: validating the model with helpful messages, refusing ambiguous questions instead of guessing, and making error messages tell a newcomer what to do next.
 
-**Tests earned their keep.** The project has 255 automated tests, many of which compare results with hand-written SQL. They caught real bugs, including a query-timeout test that was itself too heavy and filled the disk of my sandbox. I replaced it with a streaming test that runs in a fraction of a second.
+**Tests earned their keep.** The project has 267 automated tests, many of which compare results with hand-written SQL. They caught real bugs, including a query-timeout test that was itself too heavy and filled the disk of my sandbox. I replaced it with a streaming test that runs in a fraction of a second.
 
 **The AI tooling is moving fast.** The MCP SDK I used had renamed its main class between major versions, and its default behaviour hides tool error messages from the model. I had to map expected errors explicitly so the assistant would see "did you mean `revenue`?" instead of a generic failure.
 

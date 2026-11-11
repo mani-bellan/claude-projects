@@ -22,7 +22,9 @@ ai = ["anthropic>=0.40"]
 serve = ["fastapi>=0.110", "uvicorn>=0.29"]
 # MCP server. Targets the mcp 2.x SDK (MCPServer; 1.x called it FastMCP).
 mcp = ["mcp>=2.0,<3"]
-all = ["ossie-duck[ai,serve,mcp]"]
+# Streamlit dashboard example (examples/coffee_chain/dashboard). Brings pandas.
+dashboard = ["streamlit>=1.40", "pandas>=2"]
+all = ["ossie-duck[ai,serve,mcp,dashboard]"]
 dev = ["ossie-duck[serve,mcp]", "pytest>=8", "httpx>=0.27"]
 
 [project.scripts]

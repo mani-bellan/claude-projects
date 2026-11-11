@@ -13,6 +13,7 @@ ossie-duck reads one file that says what your business terms mean ("revenue", "a
 - [Hands-on: a coffee shop](#hands-on-a-coffee-shop)
 - [See your model as a graph](#see-your-model-as-a-graph) (Mermaid diagram or interactive page)
 - [A bigger example: the coffee chain](#a-bigger-example-the-coffee-chain)
+- [A dashboard on the semantic model](#a-dashboard-on-the-semantic-model) (Streamlit, no SQL in the app)
 - [Three ways to use it](#three-ways-to-use-it): [command line](#1-the-command-line), [REST API](#2-rest-api-for-dashboards-and-apps), [AI assistants](#3-ai-assistants-mcp), [Python](#4-from-python)
 - [How it works (for the technically curious)](#how-it-works-for-the-technically-curious)
 - [Writing your own model](#writing-your-own-model)
@@ -697,6 +698,31 @@ You can open [`docs/coffee_chain_graph.html`](docs/coffee_chain_graph.html) with
 
 ---
 
+## A dashboard on the semantic model
+
+The same coffee-chain model can drive a point-and-click dashboard, built with [Streamlit](https://streamlit.io) (open source, Python). The point is what is *missing* from the code: it has no SQL, no join logic and no definition of "revenue". It asks the model for `net_revenue` or `gross_margin_pct` by name, and the model decides what that means.
+
+```bash
+pip install -e ".[dashboard]"
+streamlit run examples/coffee_chain/dashboard/app.py
+```
+
+The first run builds the example database for you. Then open the address Streamlit prints (usually http://localhost:8501).
+
+![The dashboard, viewing as head office](docs/dashboard-head-office.png)
+
+- **Overview** has five headline numbers, monthly and running revenue, margin by category, a store table, and the three kinds of revenue side by side. Hover the `?` icons to read the model's own definition of each number.
+- **How was this calculated?** under every chart shows the metric descriptions and the SQL the model generated, so anyone can check it.
+- **View as** switches between head office and a manager for each country. A manager's mandatory filter lives in the semantic model layer, so they cannot see or ask for anything outside their country.
+
+![The same dashboard, viewing as the UK manager](docs/dashboard-uk-manager.png)
+
+- **Explore** lets you pick any metrics and any way to slice them, straight from the model's catalog. **Definitions** lists every metric with its meaning, plus the model's rules and example questions.
+
+The code is two files: [`queries.py`](examples/coffee_chain/dashboard/queries.py) (talks to the model, no Streamlit) and [`app.py`](examples/coffee_chain/dashboard/app.py) (draws the page). A test fails if either one ever contains SQL.
+
+---
+
 ## Three ways to use it
 
 All of them read the same model file and give the same answers. Pick the one that fits who is asking.
@@ -1133,7 +1159,7 @@ Install extras: `".[serve]"` (REST), `".[mcp]"` (MCP, needs the `mcp` 2.x SDK), 
 
 - **One fact table per question.** Questions that combine several fact tables, and ambiguous join paths (two relationships between the same datasets), give a clear error rather than a guess.
 - **Time-series metrics need their time column.** A metric that uses a window function (a running total, a change from last month) works only when the question is grouped by the column it orders by, such as `calendar.month`. Otherwise you get a hint saying so.
-- **Learning-sized.** It has 255 automated tests that compare results with hand-written SQL, and the servers were checked as real processes, but it is not load-tested. For production, look at the official Apache Ossie tooling and DuckDB's community `ossie` extension (`INSTALL ossie FROM community`).
+- **Learning-sized.** It has 267 automated tests that compare results with hand-written SQL, and the servers were checked as real processes, but it is not load-tested. For production, look at the official Apache Ossie tooling and DuckDB's community `ossie` extension (`INSTALL ossie FROM community`).
 - **Draft spec.** It implements `0.2.0.dev0` only and rejects other versions with a clear message.
 - **Dialects.** Expressions in `OSSIE_SQL_2026`, `ANSI_SQL` and `DUCKDB` run as-is on DuckDB. A field or metric that only has another dialect (such as `SNOWFLAKE`) is reported and skipped, and only fails if a question uses it.
 - **Not supported by the spec version yet:** fields that refer to other fields, metrics that refer to other metrics, datasets built from other datasets. `custom_extensions` are carried but not interpreted.
@@ -1167,7 +1193,8 @@ ossie-duck/
     schema/        ossie-schema.json (from apache/ossie, spec 0.2.0.dev0)
   examples/
     coffee_shop/   the walkthrough: CSVs, build_db.py, coffee_shop_model.yaml
-    coffee_chain/  the bigger example: generated data, build_db.py, coffee_chain_model.yaml
+    coffee_chain/  the bigger example: generated data, build_db.py, coffee_chain_model.yaml,
+                   dashboard/ (Streamlit app: app.py draws, queries.py asks the model)
     tpcds_semantic_model.yaml   official Apache Ossie example
   docs/            sample graph pages (HTML) and the images used in this README and the blog
   tests/
