@@ -68,9 +68,11 @@ export default function Page() {
                 { label: "NIRF 2025 Law (official)", url: "https://www.nirfindia.org/Rankings/2025/LawRanking.html" },
                 { label: "Bar & Bench analysis", url: "https://www.barandbench.com/news/lawschools/nirf-rankings-2025-nlus-dominate-top-5-nlsiu-nlu-delhi-nalsar-retain-top-spots" },
                 { label: "Lawctopus release", url: "https://www.lawctopus.com/nirf-law-rankings-2025-released/" },
+                { label: "NIRF 2026 delay — India Today", url: "https://www.indiatoday.in/education-today/news/story/nirf-ranking-2026-retracted-papers-flagged-institutions-may-face-stricter-action-3011375-2026-10-07" },
               ]}
             >
               267 law schools participated in NIRF 2025; only 13 NLUs made the top 40.
+              {" "}<strong>NIRF 2025 is still the latest official ranking:</strong> as of November 2026 the 2026 edition is delayed while the ranking body reviews retracted research papers, and the Ministry of Education has not announced a release date.
             </SourceCitation>
           </div>
         </div>

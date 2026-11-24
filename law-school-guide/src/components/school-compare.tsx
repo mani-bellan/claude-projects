@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { schools, type School } from "@/lib/data/schools";
-import { cutoffs } from "@/lib/data/cutoffs";
+import { cutoffs, latestCutoffYear } from "@/lib/data/cutoffs";
 import {
   Select,
   SelectContent,
@@ -22,9 +22,9 @@ const sortedSchools = [...schools].sort((a, b) => {
   return a.shortName.localeCompare(b.shortName);
 });
 
-function getCutoff2025(id: string) {
+function getLatestCutoff(id: string) {
   const c = cutoffs.find((c) => c.schoolId === id);
-  return c?.series.find((s) => s.year === 2025)?.rank;
+  return c?.series.find((s) => s.year === latestCutoffYear)?.rank;
 }
 
 function SchoolColumn({ school }: { school: School | null }) {
@@ -35,7 +35,7 @@ function SchoolColumn({ school }: { school: School | null }) {
       </Card>
     );
   }
-  const cutoff = getCutoff2025(school.id);
+  const cutoff = getLatestCutoff(school.id);
 
   return (
     <Card className="overflow-hidden">
@@ -90,7 +90,7 @@ function SchoolColumn({ school }: { school: School | null }) {
         {cutoff && (
           <Row
             icon={Trophy}
-            label="CLAT 2025 closing rank (Gen)"
+            label={`CLAT ${latestCutoffYear} closing rank (Gen)`}
             value={<span className="font-semibold">~{cutoff}</span>}
           />
         )}

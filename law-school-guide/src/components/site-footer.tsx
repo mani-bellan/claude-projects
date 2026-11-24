@@ -34,7 +34,7 @@ export function SiteFooter() {
             <a className="underline hover:text-accent" href="https://nationallawuniversitydelhi.in/" target="_blank" rel="noopener">NLU Delhi (AILET)</a>,{" "}
             <a className="underline hover:text-accent" href="https://www.nirfindia.org/Rankings/2025/LawRanking.html" target="_blank" rel="noopener">NIRF</a>.
           </p>
-          <p className="mt-3 text-primary-foreground/65">Last data refresh: <strong className="text-accent">June 2026</strong></p>
+          <p className="mt-3 text-primary-foreground/65">Last data refresh: <strong className="text-accent">November 2026</strong></p>
         </div>
       </div>
     </footer>

@@ -11,7 +11,7 @@ import {
   Legend,
   Tooltip,
 } from "recharts";
-import { cutoffs } from "@/lib/data/cutoffs";
+import { cutoffs, cutoffYears } from "@/lib/data/cutoffs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,8 +33,7 @@ export function CutoffTrendChart() {
   const [selected, setSelected] = useState<string[]>(["nlsiu", "nalsar", "nujs", "gnlu"]);
 
   const chartData = useMemo(() => {
-    const years = [2021, 2022, 2023, 2024, 2025];
-    return years.map((year) => {
+    return cutoffYears.map((year) => {
       const row: Record<string, number | string> = { year: year.toString() };
       selected.forEach((id) => {
         const school = cutoffs.find((c) => c.schoolId === id);
@@ -62,7 +61,7 @@ export function CutoffTrendChart() {
   return (
     <Card className="my-6">
       <CardHeader>
-        <CardTitle className="font-serif">CLAT general-category closing ranks (2021–2025)</CardTitle>
+        <CardTitle className="font-serif">CLAT general-category closing ranks ({cutoffYears[0]}–{cutoffYears[cutoffYears.length - 1]})</CardTitle>
         <CardDescription>
           Lower number = harder to get in. Click an NLU below to toggle it on/off the chart.
         </CardDescription>

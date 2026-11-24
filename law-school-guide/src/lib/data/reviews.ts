@@ -80,8 +80,8 @@ export const officialSources = [
     url: "https://www.topuniversities.com/university-subject-rankings/law-legal-studies",
   },
   {
-    name: "LSAC (LSAT-India / Global)",
-    description: "For LSAT-India and US JD applications.",
+    name: "LSAC (LSAT)",
+    description: "For US JD applications. LSAT—India has been discontinued.",
     url: "https://www.lsac.org/",
   },
 ];

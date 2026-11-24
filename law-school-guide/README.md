@@ -11,12 +11,12 @@ The guiding principle: **no invented facts, no invented quotes.** Rankings, cuto
 | `/` | Landing page — topic navigation and key stats |
 | `/india-schools` | Searchable, filterable directory of **51 Indian law schools** |
 | `/rankings` | NIRF 2025 top law schools, plus where to find first-person reviews |
-| `/admissions` | **9 entrance routes** — CLAT, AILET, LSAT-India, SLAT, MH-CET, DU LLB, LAWCET, CUET, AIBE |
-| `/cutoffs` | **5 years of CLAT closing ranks (2021–2025)** for 11 top NLUs, with an interactive trend chart |
+| `/admissions` | **9 entrance routes** for the 2027 cycle — CLAT, AILET, LNAT-UK, SLAT, MH-CET, DU LLB, LAWCET, CUET, AIBE |
+| `/cutoffs` | **6 years of CLAT closing ranks (2021–2026)** for 11 top NLUs, with an interactive trend chart |
 | `/courses` | 5-year integrated UG, 3-year LLB, LLM, PhD, MPP, diplomas |
 | `/specializations` | Corporate, IP, constitutional, international, tech law — and which schools are strong in each |
 | `/careers` | **11 career paths** with salary ranges — litigation, tier-1 firms, judiciary, in-house, UPSC, Big-4, legal tech |
-| `/abroad` | **Top 10 QS-ranked global law schools**, routes for Indian students, bar requirements |
+| `/abroad` | **QS 2026 top 10 global law schools**, routes for Indian students, bar requirements |
 | `/compare` | Side-by-side comparison of any 2–3 schools |
 | `/resources` | Consolidated source and reference links |
 
@@ -38,7 +38,7 @@ src/
 │
 ├── lib/data/                 # The content layer — plain typed TS, the source of truth
 │   ├── schools.ts            # 51 schools: fees, NIRF rank, placements, entrance exams  (~900 lines)
-│   ├── cutoffs.ts            # CLAT closing ranks 2021–2025 + AILET
+│   ├── cutoffs.ts            # CLAT closing ranks 2021–2026 + AILET
 │   ├── exams.ts              # Entrance exams, eligibility, admission timeline
 │   ├── courses.ts            # Degrees, specializations, higher study, scholarships
 │   ├── careers.ts            # Career paths with salary bands
@@ -57,7 +57,7 @@ src/
 
 ### Why this shape
 
-**Data as typed modules, not a CMS or database.** The dataset is small, changes a few times a year (when NIRF or CLAT results drop), and needs to be reviewed carefully when it does. Keeping it as TypeScript means every edit goes through code review and git history, the compiler catches malformed records, and there's no infrastructure to run. Each data file carries a `Last updated` comment and a note on what is pending — for example, `schools.ts` records that NIRF 2026 had not been published at the time of writing.
+**Data as typed modules, not a CMS or database.** The dataset is small, changes a few times a year (when NIRF or CLAT results drop), and needs to be reviewed carefully when it does. Keeping it as TypeScript means every edit goes through code review and git history, the compiler catches malformed records, and there's no infrastructure to run. Each data file carries a `Last updated` comment and a note on what is pending — for example, `schools.ts` records that NIRF 2026 had still not been published as of November 2026.
 
 **Server Components by default.** Only four components are client components, and only because they need interactivity: the searchable directory table, the school comparison selector, the Recharts cutoff chart, and the mobile navigation sheet. Everything else renders on the server and ships zero JavaScript.
 

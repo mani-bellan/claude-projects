@@ -20,8 +20,8 @@ import {
 const sections = [
   { href: "/india-schools", title: "India Schools", desc: "Searchable directory of NLUs, private and traditional law schools.", icon: School },
   { href: "/rankings", title: "Rankings", desc: "NIRF 2025 top law schools and where to read real student/parent reviews.", icon: Trophy },
-  { href: "/admissions", title: "Admission Procedure", desc: "CLAT, AILET, LSAT-India, SLAT and other entrance routes explained.", icon: ClipboardList },
-  { href: "/cutoffs", title: "Cutoffs & Trends", desc: "5-year CLAT closing-rank trends with interactive chart.", icon: TrendingDown },
+  { href: "/admissions", title: "Admission Procedure", desc: "CLAT, AILET, LNAT-UK, SLAT and other entrance routes explained.", icon: ClipboardList },
+  { href: "/cutoffs", title: "Cutoffs & Trends", desc: "6-year CLAT closing-rank trends with interactive chart.", icon: TrendingDown },
   { href: "/courses", title: "Courses", desc: "5-year integrated UG, 3-year LLB, LLM, PhD and more.", icon: BookOpen },
   { href: "/specializations", title: "Specializations", desc: "Corporate, IP, constitutional, tech law — and where they're strong.", icon: BookMarked },
   { href: "/careers", title: "Careers", desc: "Litigation, tier-1 firms, judiciary, in-house — with salary ranges.", icon: Briefcase },
@@ -112,11 +112,11 @@ export default function Home() {
           <Card className="bg-secondary border-primary/10">
             <CardHeader className="pb-2">
               <TrendingDown className="h-6 w-6 text-primary mb-2" />
-              <CardTitle className="font-serif text-lg">5 years of cutoffs</CardTitle>
+              <CardTitle className="font-serif text-lg">6 years of cutoffs</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                CLAT general-category closing ranks (2021–2025) for top NLUs, with interactive trend chart.
+                CLAT general-category closing ranks (2021–2026) for top NLUs, with interactive trend chart.
               </p>
             </CardContent>
           </Card>
@@ -127,7 +127,7 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                QS-ranked Harvard, Oxford, Cambridge through Melbourne — with routes for Indian students and bar requirements.
+                QS-ranked Harvard, Oxford, Cambridge through NUS and Berkeley — with routes for Indian students and bar requirements.
               </p>
             </CardContent>
           </Card>

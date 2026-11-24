@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Disclaimer } from "@/components/disclaimer";
 import { SourceCitation } from "@/components/source-citation";
-import { cutoffs, ailet2026, cutoffSources } from "@/lib/data/cutoffs";
+import { cutoffs, cutoffYears, ailet2026, cutoffSources } from "@/lib/data/cutoffs";
 
 export const metadata = { title: "CLAT & AILET Cutoffs — Last 5 Years" };
 
@@ -22,19 +22,19 @@ const feeComparison = [
   { school: "NLU Delhi", perYear: "~₹1.4 lakh", total: "~₹6.8 lakh", hostel: "Yes (subsidised state-funded)" },
   { school: "NALSAR Hyderabad", perYear: "~₹3.1 lakh", total: "~₹15.6 lakh", hostel: "Yes" },
   { school: "NUJS Kolkata", perYear: "~₹3.3 lakh", total: "~₹16.6 lakh", hostel: "Yes" },
-  { school: "JGLS Sonipat", perYear: "~₹6.25 lakh tuition + ~₹3.1 lakh hostel", total: "~₹47–55 lakh", hostel: "Separate fee" },
+  { school: "JGLS Sonipat", perYear: "₹7 lakh tuition + ₹3.56 lakh residential (2026-27)", total: "~₹53 lakh+", hostel: "Separate fee" },
   { school: "Symbiosis Law School Pune", perYear: "~₹3.5–4 lakh", total: "~₹18–22 lakh", hostel: "Separate" },
 ];
 
 export default function Page() {
-  const years = [2021, 2022, 2023, 2024, 2025];
+  const years = cutoffYears;
 
   return (
     <>
       <PageHero
         eyebrow="Section 4"
         title="Cutoffs & CLAT Ranks"
-        description="5-year CLAT general-category closing ranks for top NLUs, plus AILET and fee comparisons. Interactive chart below."
+        description="6-year CLAT general-category closing ranks for top NLUs, plus AILET and fee comparisons. Interactive chart below."
       />
 
       <section className="mx-auto max-w-6xl px-4 py-10 space-y-10">
@@ -71,7 +71,7 @@ export default function Page() {
           </Card>
           <div className="mt-3">
             <SourceCitation sources={cutoffSources}>
-              <strong>2025 figures confirmed</strong> (NLSIU 112 / NALSAR 159 / NUJS 327 — CLAT 2025 round-3 counselling). Earlier years aggregated from coaching-institute archives; they generally agree within ±10–20 ranks.
+              <strong>2026 figures</strong> from the CLAT 2026 fifth (final) allotment list (NLSIU 120 / NALSAR 168 / NUJS 343); RGNUL 2026 is from round 4. <strong>2025 figures</strong> from CLAT 2025 round-3 counselling. Earlier years aggregated from coaching-institute archives; they generally agree within ±10–20 ranks.
               {" "}<strong>Always verify exact numbers on the Consortium of NLUs site.</strong>
             </SourceCitation>
           </div>
@@ -161,7 +161,7 @@ export default function Page() {
               { label: "All NLU fees — Careers360", url: "https://law.careers360.com/articles/nlu-fee-structure" },
             ]}
           >
-            From official sites and aggregator sources, June 2026. Annual fee revisions of 5–10% are typical, especially at private schools.
+            From official sites and aggregator sources, June 2026 (JGLS updated from its 2026-27 brochure, November 2026). Annual fee revisions of 5–10% are typical, especially at private schools.
           </SourceCitation>
         </div>
 

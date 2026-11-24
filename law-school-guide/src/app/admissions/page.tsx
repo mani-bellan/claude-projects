@@ -2,7 +2,8 @@ import { PageHero } from "@/components/page-hero";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Disclaimer } from "@/components/disclaimer";
-import { exams, admissionTimeline, eligibility } from "@/lib/data/exams";
+import { exams, admissionTimeline, eligibility, examSources } from "@/lib/data/exams";
+import { SourceCitation } from "@/components/source-citation";
 import { ExternalLink, Calendar } from "lucide-react";
 
 export const metadata = { title: "Admission Procedure — Indian Law Schools" };
@@ -37,8 +38,8 @@ export default function Page() {
                       <div className="text-xs text-muted-foreground">{e.fullName}</div>
                     </TableCell>
                     <TableCell className="text-sm">{e.conductedBy}</TableCell>
-                    <TableCell className="text-sm">{e.schools}</TableCell>
-                    <TableCell className="text-sm">{e.whenHeld}</TableCell>
+                    <TableCell className="text-sm whitespace-normal">{e.schools}</TableCell>
+                    <TableCell className="text-sm whitespace-normal">{e.whenHeld}</TableCell>
                     <TableCell>
                       <a href={e.website} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-destructive hover:underline text-xs">
                         Site <ExternalLink className="h-3 w-3" />
@@ -49,13 +50,18 @@ export default function Page() {
               </TableBody>
             </Table>
           </Card>
+          <div className="mt-3">
+            <SourceCitation sources={examSources}>
+              Dates are for the 2027-28 admission cycle, as of November 2026. LSAT—India has been discontinued by LSAC; Jindal Global Law School now admits only through LNAT-UK.
+            </SourceCitation>
+          </div>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardHeader><CardTitle className="font-serif">CLAT — the dominant route</CardTitle></CardHeader>
             <CardContent className="text-sm space-y-2">
-              <p>CLAT is a single online test for both UG and PG admissions to most NLUs.</p>
+              <p>CLAT is a single offline (pen-and-paper) test for both UG and PG admissions to 26 NLUs. CLAT 2027 is on 6 December 2026.</p>
               <p>The UG paper has 5 sections:</p>
               <ul className="list-disc pl-5 space-y-0.5">
                 <li>English Language</li>
@@ -65,6 +71,7 @@ export default function Page() {
                 <li>Quantitative Techniques</li>
               </ul>
               <p>120 questions, 2 hours. Negative marking: <strong>−0.25</strong> per wrong answer.</p>
+              <p className="text-muted-foreground">The pattern is unchanged for CLAT 2027. An expert committee (report published July 2026) has proposed a 3-section UG paper without GK for CLAT 2028 at the earliest; nothing is final.</p>
             </CardContent>
           </Card>
 

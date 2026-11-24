@@ -10,7 +10,7 @@ export default function Page() {
       <PageHero
         eyebrow="Tool"
         title="Compare Law Schools"
-        description="Pick any two or three schools and see them side-by-side — NIRF rank, entrance exam, fees, CLAT 2025 cutoff, programs, and notable strengths."
+        description="Pick any two or three schools and see them side-by-side — NIRF rank, entrance exam, fees, latest CLAT cutoff, programs, and notable strengths."
       />
       <section className="mx-auto max-w-6xl px-4 py-10">
         <SchoolCompare />

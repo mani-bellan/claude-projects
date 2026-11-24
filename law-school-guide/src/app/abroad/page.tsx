@@ -7,7 +7,7 @@ import { SourceCitation } from "@/components/source-citation";
 import { abroadSchools, indianStudentRoutes, barRequirements, abroadSources } from "@/lib/data/abroad";
 import { ExternalLink } from "lucide-react";
 
-export const metadata = { title: "Top Law Universities Abroad — QS 2025" };
+export const metadata = { title: "Top Law Universities Abroad — QS 2026" };
 
 export default function Page() {
   return (
@@ -15,7 +15,7 @@ export default function Page() {
       <PageHero
         eyebrow="Section 8"
         title="Top 10 Law Universities Abroad"
-        description="Based on QS World University Rankings 2025 — Law & Legal Studies. The top 10 is dominated by US and UK schools."
+        description="Based on QS World University Rankings by Subject 2026 — Law & Legal Studies. Six of the top 10 are in the US, three in the UK, and NUS Singapore joined at #6."
       />
       <section className="mx-auto max-w-6xl px-4 py-10 space-y-10">
         <div>
@@ -23,7 +23,7 @@ export default function Page() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="text-primary-foreground w-20">QS '25</TableHead>
+                  <TableHead className="text-primary-foreground w-20">QS '26</TableHead>
                   <TableHead className="text-primary-foreground">University</TableHead>
                   <TableHead className="text-primary-foreground">Country</TableHead>
                   <TableHead className="text-primary-foreground">Flagship degrees</TableHead>
@@ -34,7 +34,7 @@ export default function Page() {
               <TableBody>
                 {abroadSchools.map((s) => (
                   <TableRow key={s.name}>
-                    <TableCell><Badge className="bg-primary text-primary-foreground">{s.qsRank2025}</Badge></TableCell>
+                    <TableCell><Badge className="bg-primary text-primary-foreground">{s.qsRank2026}</Badge></TableCell>
                     <TableCell>
                       <div className="font-semibold">{s.name}</div>
                       {s.highlight && <div className="text-xs text-muted-foreground mt-0.5">{s.highlight}</div>}
@@ -47,7 +47,7 @@ export default function Page() {
                         ))}
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm">{s.indicativeAnnualTuition}</TableCell>
+                    <TableCell className="text-sm whitespace-normal">{s.indicativeAnnualTuition}</TableCell>
                     <TableCell>
                       <a href={s.website} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-destructive hover:underline text-xs">
                         Site <ExternalLink className="h-3 w-3" />
@@ -59,7 +59,7 @@ export default function Page() {
             </Table>
           </Card>
           <SourceCitation sources={abroadSources}>
-            Tuition is approximate; living costs add 30–60%. THE and US News rankings differ slightly; most schools fall in the same broad tier.
+            Tuition is the published 2026-27 rate for international students; living costs add 30–60%. Times Higher Education ranks differently (its 2026 law top 3 is Stanford, NYU, Cambridge), but most schools fall in the same broad tier. Jindal Global Law School is India’s highest-ranked law school at QS #35.
           </SourceCitation>
         </div>
 
@@ -92,7 +92,7 @@ export default function Page() {
                 {barRequirements.map((b) => (
                   <TableRow key={b.country}>
                     <TableCell className="font-semibold">{b.country}</TableCell>
-                    <TableCell className="text-sm">{b.requirement}</TableCell>
+                    <TableCell className="text-sm whitespace-normal">{b.requirement}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

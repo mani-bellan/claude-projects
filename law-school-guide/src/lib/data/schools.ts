@@ -1,9 +1,11 @@
 // Law school directory data.
-// nirfRank2025 retained: NIRF 2026 (Law) has not yet been released by MoE as of
-// 2026-06-05 — historically published Aug-Sep each year. Placement figures
+// nirfRank2025 retained: NIRF 2026 (Law) has still not been released as of
+// 2026-11-24 — delayed while NBA reviews retracted research papers; MoE has not
+// announced a date (India Today, 7 Oct 2026; Shiksha, 13 Nov 2026). Placement figures
 // updated to 2024-25 batch (NIRF 2026 institutional submissions on nirfindia.org,
 // aggregated via Careers360). Always verify on official sources before relying.
-// Last updated: 2026-06-05
+// Entrance lists: LSAT-India removed (discontinued by LSAC); JGLS is LNAT-UK only.
+// Last updated: 2026-11-24
 
 export type SchoolType = "public" | "private" | "traditional";
 
@@ -282,10 +284,10 @@ export const schools: School[] = [
     city: "Sonipat",
     established: 2009,
     type: "private",
-    entrance: ["LSAT-India", "JSAT"],
-    approxFeeTotalLakh: 50,
+    entrance: ["LNAT-UK"],
+    approxFeeTotalLakh: 53,
     hostelIncluded: false,
-    feesNote: "Tuition ~₹31L + hostel ~₹15L over 5 yrs",
+    feesNote: "2026-27: tuition ₹7L/yr + residential ₹3.56L/yr (~₹53L over 5 yrs before annual increases)",
     website: "https://jgu.edu.in/jgls/",
     notableStrengths: ["International", "Tech Law", "Global Faculty"],
     flagshipPrograms: ["BA-LLB (Hons)", "BBA-LLB (Hons)", "LLM", "JD"],
@@ -293,7 +295,7 @@ export const schools: School[] = [
       medianLPA: 13,
       highestLPA: 35,
       topRecruiters: ["Cyril Amarchand Mangaldas", "Trilegal", "Khaitan & Co", "AZB & Partners", "Linklaters", "Clifford Chance"],
-      note: "Slipped out of NIRF top 10 in 2025; remains a top private school by placements & global LL.M. routes (Collegedunia / Shiksha)",
+      note: "QS 2026 Law #35 (India's best); slipped out of NIRF top 10 in 2025; remains a top private school by placements & global LL.M. routes (Collegedunia / Shiksha)",
     },
   },
   {
@@ -688,7 +690,7 @@ export const schools: School[] = [
     city: "Dehradun",
     established: 2007,
     type: "private",
-    entrance: ["ULSAT", "CLAT", "LSAT"],
+    entrance: ["ULSAT", "CLAT", "CUET-UG"],
     approxFeeTotalLakh: 18,
     website: "https://www.upes.ac.in/school-of-law",
     notableStrengths: ["Energy law", "Corporate", "IP"],
@@ -755,7 +757,7 @@ export const schools: School[] = [
     city: "Greater Noida",
     established: 2018,
     type: "private",
-    entrance: ["CLAT", "LSAT-India", "Bennett Entrance"],
+    entrance: ["CLAT", "Bennett Entrance"],
     approxFeeTotalLakh: 21,
     hostelIncluded: false,
     feesNote: "UG academic fee ₹20.84L; hostel separate",
@@ -786,7 +788,7 @@ export const schools: School[] = [
     city: "Bengaluru",
     established: 2009,
     type: "private",
-    entrance: ["CLAT", "LSAT-India", "AUSAT"],
+    entrance: ["CLAT", "AUSAT"],
     approxFeeTotalLakh: 16,
     website: "https://www.alliance.edu.in/alliance-school-of-law/",
     notableStrengths: ["Corporate", "International law"],
@@ -821,7 +823,7 @@ export const schools: School[] = [
     city: "Hyderabad",
     established: 2008,
     type: "private",
-    entrance: ["IPLAT", "CLAT", "LSAT"],
+    entrance: ["IPLAT", "CLAT"],
     approxFeeTotalLakh: 10,
     website: "https://www.ifheindia.org/law/",
     notableStrengths: ["Corporate", "Banking & Finance"],
@@ -891,7 +893,7 @@ export const schools: School[] = [
     city: "Chennai",
     established: 2018,
     type: "private",
-    entrance: ["VITEEE Law", "CLAT", "LSAT"],
+    entrance: ["VITEEE Law", "CLAT"],
     approxFeeTotalLakh: 12,
     website: "https://chennai.vit.ac.in/school/vit-school-of-law-vsl",
     notableStrengths: ["Tech law", "IP"],

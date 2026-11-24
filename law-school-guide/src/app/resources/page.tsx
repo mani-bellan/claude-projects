@@ -58,7 +58,7 @@ export default function Page() {
             <AccordionItem value="cutoffs" className="px-5">
               <AccordionTrigger className="font-semibold">About cutoffs</AccordionTrigger>
               <AccordionContent className="text-sm text-muted-foreground">
-                CLAT 2025 round-3 figures are confirmed from public counselling lists. Earlier-year cutoffs are aggregated from multiple coaching-institute archives (LawPrepTutorial, CollegeDekho, IMS, Toprankers, Tarkashastra) that generally agree within ±10–20 ranks. Always verify the exact number on the Consortium of NLUs site before relying on it for decisions.
+                CLAT 2026 figures come from the fifth (final) allotment list and CLAT 2025 figures from round-3 counselling. Earlier-year cutoffs are aggregated from multiple coaching-institute archives (LawPrepTutorial, CollegeDekho, IMS, Toprankers, Tarkashastra) that generally agree within ±10–20 ranks. Always verify the exact number on the Consortium of NLUs site before relying on it for decisions.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="fees" className="px-5">
@@ -82,7 +82,7 @@ export default function Page() {
             <AccordionItem value="abroad" className="px-5">
               <AccordionTrigger className="font-semibold">About abroad rankings</AccordionTrigger>
               <AccordionContent className="text-sm text-muted-foreground">
-                Rankings shown are QS World University Rankings 2025 — Law &amp; Legal Studies. Times Higher Education and US News rankings differ in detail; most top schools fall within the same broad tier across all three rankings.
+                Rankings shown are QS World University Rankings by Subject 2026 — Law &amp; Legal Studies. Times Higher Education and US News rankings differ in detail; most top schools fall within the same broad tier across all three rankings.
               </AccordionContent>
             </AccordionItem>
           </Accordion>

@@ -142,6 +142,10 @@ export const cutoffs: SchoolCutoff[] = [
   },
 ];
 
+// Years with data, oldest first; pages and the chart derive their columns from this.
+export const cutoffYears = [...new Set(cutoffs.flatMap((c) => c.series.map((p) => p.year)))].sort((a, b) => a - b);
+export const latestCutoffYear = cutoffYears[cutoffYears.length - 1];
+
 // AILET 2026 closing ranks for NLU Delhi BA-LLB (Hons).
 // General/OBC/SC from Third Merit List, 4 Feb 2026 (the final round with new allotments
 // for these categories). EWS/ST from earlier rounds — those categories did not see fresh
