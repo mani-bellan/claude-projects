@@ -4,15 +4,17 @@ import { buildSchedule, type PlanSettings, type SectionId } from "./schedule";
 // Supabase Postgres (or any Postgres). On Vercel use Supabase's transaction pooler
 // connection string; prepared statements are off because the pooler doesn't support them.
 // Tables come from schema.sql, run once when the database is created.
-// Vercel freezes the function between requests, so idle connections are closed after
-// 20 s rather than left to go stale, and connecting gives up after 10 s.
+// max_pipeline: 1 stops postgres.js sending a query on a connection that is still busy:
+// Supabase's transaction pooler mixes up pipelined queries, and the Today page (5
+// parallel queries on 4 connections) hung. Vercel freezes the function between
+// requests, so idle connections close after 20 s, and connecting gives up after 10 s.
 let client: postgres.Sql | undefined;
 
 function sql() {
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    client = postgres(url, { prepare: false, max: 4, idle_timeout: 20, max_lifetime: 60 * 5, connect_timeout: 10, onnotice: () => {} });
+    client = postgres(url, { prepare: false, max: 4, max_pipeline: 1, idle_timeout: 20, max_lifetime: 60 * 5, connect_timeout: 10, onnotice: () => {} });
   }
   return client;
 }
