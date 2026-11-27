@@ -2,7 +2,7 @@
 // buildSchedule() and reads the day it needs. Only progress, notes, off days and
 // the long-class Sunday setting live in the database.
 
-export const PLAN_START = "2026-12-01";
+export const PLAN_START = "2026-11-28";
 export const PLAN_END = "2027-11-30";
 
 export type SectionId = "english" | "gk" | "legal" | "logical" | "quant" | "mock" | "review";
@@ -27,15 +27,15 @@ export interface Phase {
 }
 
 export const PHASES: Phase[] = [
-  { id: "foundation", name: "Foundation", from: "2026-12-01", to: "2027-03-31", focus: "Learn the concepts, read every day, untimed practice." },
+  { id: "foundation", name: "Foundation", from: "2026-11-28", to: "2027-03-31", focus: "Learn the concepts, read every day, untimed practice." },
   { id: "practice", name: "Practice", from: "2027-04-01", to: "2027-07-31", focus: "Topic-wise timed practice and sectional tests." },
   { id: "testing", name: "Test", from: "2027-08-01", to: "2027-09-30", focus: "One full mock a week (Wednesday) plus analysis; fix weak areas." },
   { id: "mocks", name: "Mock", from: "2027-10-01", to: "2027-11-30", focus: "Two full mocks a week (Monday and Thursday), revision, speed and accuracy." },
 ];
 
-// Weekday study time: 1.5 h for the first two weeks, then +15 min every 4 weeks,
-// reaching 4 h on 24 Aug 2027 and holding there until 30 Nov.
-const RAMP_START = "2026-12-15";
+// Weekday study time: 1.5 h for the first two weeks (28 Nov – 11 Dec), then +15 min
+// every 4 weeks, reaching 4 h on 21 Aug 2027 and holding there until 30 Nov.
+const RAMP_START = "2026-12-12";
 const RAMP_STEP_DAYS = 28;
 const BASE_MINUTES = 90;
 const MAX_MINUTES = 240;

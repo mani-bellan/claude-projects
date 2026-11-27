@@ -4,7 +4,7 @@ Next.js 16 App Router app (read `node_modules/next/dist/docs/` before changing N
 
 ## Data
 
-Postgres (Supabase in production) at `DATABASE_URL`; `src/lib/db.ts` creates the tables on first use:
+Postgres (Supabase in production) at `DATABASE_URL`; tables are defined in `schema.sql` (run once per database):
 
 - `progress(date, block, section, minutes, status)`: one row per block the student marked; `status` is `done` or `partial` (counts half). Section and minutes are copied from the plan when marked.
 - `day_notes(date, note)`: the student's note for a day.

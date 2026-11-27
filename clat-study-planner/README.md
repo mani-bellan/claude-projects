@@ -1,10 +1,10 @@
 # CLAT 2028 Study Planner
 
-A daily study timetable for CLAT 2028 (expected December 2027), running from **1 Dec 2026 to 30 Nov 2027**, with progress tracking for the student and a read-only view for a parent.
+A daily study timetable for CLAT 2028 (expected December 2027), running from **28 Nov 2026 to 30 Nov 2027**, with progress tracking for the student and a read-only view for a parent.
 
 ## How the plan works
 
-- **Monday–Friday:** study days. 1 h 30 min for the first two weeks, then 15 minutes more every 4 weeks, reaching 4 hours on 24 Aug 2027 and staying there.
+- **Monday–Friday:** study days. 1 h 30 min for the first two weeks (28 Nov – 11 Dec), then 15 minutes more every 4 weeks, reaching 4 hours on 23 Aug 2027 and staying there.
 - **Saturday:** rest (4-hour class).
 - **Sunday:** alternates between a 4-hour class (rest) and a 2-hour class (1 hour of study: current-affairs recap and weekly revision). A parent picks which Sunday comes first.
 - Every study day starts with Current Affairs & GK, then 2–3 of Legal, English, Logical and Quant in a rotation weighted like the exam (Legal 5 : English 4 : Logical 4 : Quant 2).
@@ -22,11 +22,11 @@ npm install
 DATABASE_URL=postgres://... npm run dev   # http://localhost:3000 — passwords default to "kid" / "parent" in development
 ```
 
-Tables are created automatically on first use. Set `PLANNER_TODAY=2027-01-20` to preview the app as if it were that date.
+Create the tables once with `psql "$DATABASE_URL" -f schema.sql`. Set `PLANNER_TODAY=2027-01-20` to preview the app as if it were that date.
 
 ## Deploy (free: Vercel + Supabase)
 
-1. **Supabase:** create a free project. Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the database password.
+1. **Supabase:** create a free project and run `schema.sql` once in its **SQL Editor**. Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the database password.
 2. **Vercel:** Add New → Project → import this repository, set **Root Directory** to `clat-study-planner`, and add these environment variables:
    - `DATABASE_URL`: the Supabase connection string
    - `KID_PASSWORD`: the student's password

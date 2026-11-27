@@ -9,7 +9,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto mt-10 max-w-sm">
       <h1 className="text-center text-2xl font-semibold text-navy">CLAT 2028 Study Planner</h1>
-      <p className="mt-1 text-center text-sm text-slate-500">1 Dec 2026 – 30 Nov 2027</p>
+      <p className="mt-1 text-center text-sm text-slate-500">28 Nov 2026 – 30 Nov 2027</p>
       <form action={action} className="mt-8 space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 text-sm">
           {(["kid", "parent"] as const).map((r) => (
