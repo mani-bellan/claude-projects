@@ -10,7 +10,7 @@ async function sql() {
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    client = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
+    client = postgres(url, { prepare: false, max: 4, onnotice: () => {} });
     // Tables are created on first use, so a fresh database needs no setup step.
     ready = client.unsafe(`
       -- One row per block the student marked. Section and minutes are copied from the plan
@@ -60,8 +60,10 @@ export interface ProgressRow {
 
 export async function getSettings(): Promise<PlanSettings> {
   const db = await sql();
-  const [setting] = await db<{ value: string }[]>`SELECT value FROM settings WHERE key = 'firstLongSunday'`;
-  const off = await db<{ date: string; reason: string }[]>`SELECT date, reason FROM off_days`;
+  const [[setting], off] = await Promise.all([
+    db<{ value: string }[]>`SELECT value FROM settings WHERE key = 'firstLongSunday'`,
+    db<{ date: string; reason: string }[]>`SELECT date, reason FROM off_days`,
+  ]);
   return { firstLongSunday: setting?.value ?? "2026-12-06", offDays: new Map(off.map((r) => [r.date, r.reason])) };
 }
 

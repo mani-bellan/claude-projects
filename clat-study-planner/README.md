@@ -26,12 +26,12 @@ Tables are created automatically on first use. Set `PLANNER_TODAY=2027-01-20` to
 
 ## Deploy (free: Vercel + Supabase)
 
-1. **Supabase:** create a free project (region: Mumbai). Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the database password.
+1. **Supabase:** create a free project. Under **Connect**, copy the **Transaction pooler** connection string (port 6543) and fill in the database password.
 2. **Vercel:** Add New → Project → import this repository, set **Root Directory** to `clat-study-planner`, and add these environment variables:
    - `DATABASE_URL`: the Supabase connection string
    - `KID_PASSWORD`: the student's password
    - `PARENT_PASSWORD`: the parent's password
    - `SESSION_SECRET`: a long random string (for example the output of `openssl rand -hex 32`)
-3. Deploy. Functions run in Mumbai (`vercel.json`) to sit next to the database.
+3. Deploy. Functions run in Tokyo (`vercel.json`, `hnd1`) to sit next to the Supabase database; change both together if the database moves.
 
 A free Supabase project pauses after a week without use; resume it from the Supabase dashboard if that happens.
