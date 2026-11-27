@@ -33,6 +33,7 @@ A collection of data engineering and AI projects built while exploring Claude, C
 | [cli_project](cli_project/) | A CLI agent built on the Anthropic API, including an MCP client and server. |
 | [interview_agent](interview_agent/) / [interview_agent_web](interview_agent_web/) | An interview-practice assistant, as a script and as a Next.js web app. |
 | [law-school-guide](law-school-guide/) | Next.js guide app. |
+| [clat-study-planner](clat-study-planner/) | Daily CLAT 2028 study timetable (Dec 2026 – Nov 2027) with student progress tracking and a parent view. |
 | [weekly-data-digest](weekly-data-digest/) | Generates and emails a weekly data digest using Claude. |
 
 ## Running these locally
