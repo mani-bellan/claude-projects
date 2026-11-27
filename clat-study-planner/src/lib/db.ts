@@ -29,8 +29,24 @@ async function sql() {
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     `);
   }
-  await ready;
-  return client;
+  const current = client;
+  try {
+    await ready;
+  } catch (error) {
+    // Don't keep a failed connection around; the next request tries again.
+    if (client === current) {
+      client = undefined;
+      ready = undefined;
+      current.end({ timeout: 0 }).catch(() => {});
+    }
+    throw error;
+  }
+  return current;
+}
+
+export async function ping() {
+  const db = await sql();
+  await db`SELECT 1`;
 }
 
 export type Status = "done" | "partial";
