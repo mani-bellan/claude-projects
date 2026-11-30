@@ -44,7 +44,7 @@ export default async function PlanPage() {
             Every day starts with current affairs, then 2–3 sections in rotation, weighted like the exam.
           </li>
           <li>
-            <strong>Saturday:</strong> 1 hour of Mock Preparation (4-hour class day): a timed section or past-paper set of your choice, then review mistakes.
+            <strong>Saturday:</strong> 2 hours of Mock Preparation (4-hour class day): a timed section or past-paper set of your choice, then review mistakes.
           </li>
           <li>
             <strong>Sunday:</strong> alternates. On 4-hour class Sundays: rest. On 2-hour class Sundays: 1 hour (current-affairs recap and weekly revision).

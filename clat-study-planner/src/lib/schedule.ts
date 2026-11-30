@@ -41,7 +41,7 @@ const RAMP_STEP_DAYS = 28;
 const BASE_MINUTES = 90;
 const MAX_MINUTES = 240;
 const LIGHT_SUNDAY_MINUTES = 60;
-const SATURDAY_MINUTES = 60;
+const SATURDAY_MINUTES = 120;
 
 export interface Block {
   index: number;
