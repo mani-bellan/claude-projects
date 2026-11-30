@@ -5,7 +5,7 @@
 export const PLAN_START = "2026-11-28";
 export const PLAN_END = "2027-11-30";
 
-export type SectionId = "english" | "gk" | "legal" | "logical" | "quant" | "mock" | "review";
+export type SectionId = "english" | "gk" | "legal" | "logical" | "quant" | "mock" | "mockprep" | "review";
 
 // CLAT UG pattern (Consortium of NLUs, unchanged for CLAT 2027): 120 questions, 2 hours.
 export const SECTIONS: Record<SectionId, { name: string; color: string; weight?: string }> = {
@@ -15,6 +15,7 @@ export const SECTIONS: Record<SectionId, { name: string; color: string; weight?:
   logical: { name: "Logical Reasoning", color: "#059669", weight: "22–26 Qs · ~20%" },
   quant: { name: "Quantitative Techniques", color: "#db2777", weight: "10–14 Qs · ~10%" },
   mock: { name: "Full mock test", color: "#0f172a" },
+  mockprep: { name: "Mock Preparation", color: "#0891b2" },
   review: { name: "Revision & analysis", color: "#64748b" },
 };
 
@@ -40,6 +41,7 @@ const RAMP_STEP_DAYS = 28;
 const BASE_MINUTES = 90;
 const MAX_MINUTES = 240;
 const LIGHT_SUNDAY_MINUTES = 60;
+const SATURDAY_MINUTES = 60;
 
 export interface Block {
   index: number;
@@ -65,7 +67,7 @@ export interface PlanSettings {
   offDays: Map<string, string>;
 }
 
-const TASKS: Record<Exclude<SectionId, "mock" | "review">, [string, string, string]> = {
+const TASKS: Record<Exclude<SectionId, "mock" | "mockprep" | "review">, [string, string, string]> = {
   english: [
     "Read one newspaper editorial and summarise it in 3 lines. Solve 2 reading-comprehension passages. Note 10 new words.",
     "Solve 3 timed reading-comprehension passages (about 7 min each). Review every mistake. Revise vocabulary.",
@@ -143,7 +145,14 @@ export function buildSchedule(settings: PlanSettings): DayPlan[] {
       continue;
     }
     if (wd === 6) {
-      days.push({ date, kind: "rest", label: "Rest day: 4-hour class", phase, totalMinutes: 0, blocks: [] });
+      days.push({
+        date,
+        kind: "light",
+        label: "Mock preparation: 4-hour class",
+        phase,
+        totalMinutes: SATURDAY_MINUTES,
+        blocks: [block(0, "mockprep", SATURDAY_MINUTES, phase, "Practise a timed section or a past-paper set of your choice, then go through every mistake.")],
+      });
       continue;
     }
     if (wd === 0) {

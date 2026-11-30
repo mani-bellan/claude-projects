@@ -5,7 +5,7 @@ A daily study timetable for CLAT 2028 (expected December 2027), running from **2
 ## How the plan works
 
 - **Monday–Friday:** study days. 1 h 30 min for the first two weeks (28 Nov – 11 Dec), then 15 minutes more every 4 weeks, reaching 4 hours on 23 Aug 2027 and staying there.
-- **Saturday:** rest (4-hour class).
+- **Saturday:** 1 hour of Mock Preparation, not tied to a subject (4-hour class day).
 - **Sunday:** alternates between a 4-hour class (rest) and a 2-hour class (1 hour of study: current-affairs recap and weekly revision). A parent picks which Sunday comes first.
 - Every study day starts with Current Affairs & GK, then 2–3 of Legal, English, Logical and Quant in a rotation weighted like the exam (Legal 5 : English 4 : Logical 4 : Quant 2).
 - **Phases:** Foundation (Dec–Mar), Practice (Apr–Jul), Test (Aug–Sep, a full mock every Wednesday), Mock (Oct–Nov, full mocks every Monday and Thursday).
