@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none" stroke="#13294b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Scales of justice -->
+  <g transform="translate(20 18)">
+    <path d="M24 4v34M14 40h20M24 8 6 12M24 8l18 4"/>
+    <path d="M6 12 1 26h10zM42 12l-5 14h10z"/>
+    <path d="M1 26a5 3 0 0 0 10 0M37 26a5 3 0 0 0 10 0"/>
+  </g>
+  <!-- Gavel -->
+  <g transform="translate(140 30) rotate(-35 20 20)">
+    <rect x="4" y="6" width="26" height="12" rx="2"/>
+    <path d="M17 18v22"/>
+    <path d="M0 9v6M34 9v6"/>
+  </g>
+  <path d="M150 72h34" transform="translate(4 4)"/>
+  <!-- Law book -->
+  <g transform="translate(86 96)">
+    <path d="M2 4h26a4 4 0 0 1 4 4v28H6a4 4 0 0 1-4-4z"/>
+    <path d="M6 36a4 4 0 0 1 0-8h26"/>
+    <path d="M10 12h14M10 18h10"/>
+  </g>
+  <!-- Court pillar -->
+  <g transform="translate(18 132)">
+    <path d="M2 6h32M4 2h28l2 4M6 6v28M30 6v28M12 10v22M18 10v22M24 10v22M2 38h32M4 34h28"/>
+  </g>
+  <!-- Quill -->
+  <g transform="translate(176 140)">
+    <path d="M34 2C18 6 8 18 4 34c10-4 22-14 30-32z"/>
+    <path d="M4 34 14 22M2 38l2-4"/>
+  </g>
+  <!-- Small dots tie the grid together -->
+  <g fill="#13294b" stroke="none">
+    <circle cx="120" cy="22" r="1.5"/>
+    <circle cx="62" cy="96" r="1.5"/>
+    <circle cx="210" cy="104" r="1.5"/>
+    <circle cx="140" cy="200" r="1.5"/>
+    <circle cx="80" cy="210" r="1.5"/>
+  </g>
+</svg>

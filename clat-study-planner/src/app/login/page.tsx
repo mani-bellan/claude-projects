@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ScalesIcon } from "@/components/scales-icon";
 import { useActionState, useState } from "react";
 import { login } from "../actions";
 
@@ -10,10 +11,12 @@ export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null);
   const [role, setRole] = useState<"kid" | "parent">("kid");
   return (
-    <div className="mx-auto mt-10 max-w-sm">
-      <h1 className="text-center text-2xl font-semibold text-navy">CLAT 2028 Study Planner</h1>
-      <p className="mt-1 text-center text-sm text-slate-500">28 Nov 2026 – 30 Nov 2027</p>
-      <form action={action} className="mt-8 space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="court-backdrop">
+      <div className="mx-auto w-full max-w-sm">
+      <ScalesIcon className="mx-auto mb-3 h-10 w-10 text-gold" />
+      <h1 className="text-center text-2xl font-semibold text-white">CLAT 2028 Study Planner</h1>
+      <p className="mt-1 text-center text-sm text-white/70">28 Nov 2026 – 30 Nov 2027</p>
+      <form action={action} className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-2xl">
         <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 text-sm">
           {(["kid", "parent"] as const).map((r) => (
             <label key={r} className={`cursor-pointer rounded-md py-2 text-center font-medium ${role === r ? "bg-white text-navy shadow-sm" : "text-slate-500"}`}>
@@ -35,9 +38,10 @@ export default function LoginPage() {
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <p className="mt-4 text-center text-sm text-slate-600">
-        New here? <Link href="/signup" className="font-medium text-navy hover:underline">Sign up with an invite code</Link>
+      <p className="mx-auto mt-4 w-fit rounded-full bg-navy/80 px-4 py-1.5 text-center text-sm text-white/90 backdrop-blur-sm">
+        New here? <Link href="/signup" className="font-medium text-gold hover:underline">Sign up with an invite code</Link>
       </p>
+      </div>
     </div>
   );
 }

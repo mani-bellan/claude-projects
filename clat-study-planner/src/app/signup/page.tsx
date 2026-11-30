@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ScalesIcon } from "@/components/scales-icon";
 import { useActionState } from "react";
 import { signup } from "../actions";
 
@@ -9,10 +10,12 @@ const input = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-
 export default function SignupPage() {
   const [error, action, pending] = useActionState(signup, null);
   return (
-    <div className="mx-auto mt-10 max-w-sm">
-      <h1 className="text-center text-2xl font-semibold text-navy">Join the CLAT 2028 Planner</h1>
-      <p className="mt-1 text-center text-sm text-slate-500">You need an invite code from a friend who already uses it.</p>
-      <form action={action} className="mt-8 space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm text-sm">
+    <div className="court-backdrop">
+      <div className="mx-auto w-full max-w-sm">
+      <ScalesIcon className="mx-auto mb-3 h-10 w-10 text-gold" />
+      <h1 className="text-center text-2xl font-semibold text-white">Join the CLAT 2028 Planner</h1>
+      <p className="mt-1 text-center text-sm text-white/70">You need an invite code from a friend who already uses it.</p>
+      <form action={action} className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-2xl text-sm">
         <label className="block">
           <span className="text-slate-600">Invite code</span>
           <input name="invite" required autoCapitalize="characters" className={`${input} font-mono uppercase tracking-widest`} />
@@ -40,9 +43,10 @@ export default function SignupPage() {
           {pending ? "Creating account…" : "Create account"}
         </button>
       </form>
-      <p className="mt-4 text-center text-sm text-slate-600">
-        Already have an account? <Link href="/login" className="font-medium text-navy hover:underline">Sign in</Link>
+      <p className="mx-auto mt-4 w-fit rounded-full bg-navy/80 px-4 py-1.5 text-center text-sm text-white/90 backdrop-blur-sm">
+        Already have an account? <Link href="/login" className="font-medium text-gold hover:underline">Sign in</Link>
       </p>
+      </div>
     </div>
   );
 }
