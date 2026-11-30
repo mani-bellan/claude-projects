@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { login } from "../actions";
+
+const input = "mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-navy focus:ring-2 focus:ring-navy/20";
 
 export default function LoginPage() {
   const [error, action, pending] = useActionState(login, null);
@@ -20,20 +23,21 @@ export default function LoginPage() {
           ))}
         </div>
         <label className="block text-sm">
-          <span className="text-slate-600">Password</span>
-          <input
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-navy focus:ring-2 focus:ring-navy/20"
-          />
+          <span className="text-slate-600">{role === "kid" ? "Username" : "Your child's username"}</span>
+          <input name="username" required autoCapitalize="none" autoComplete="username" className={input} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-slate-600">{role === "kid" ? "Password" : "Parent password"}</span>
+          <input name="password" type="password" required autoComplete="current-password" className={input} />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button disabled={pending} className="w-full rounded-lg bg-navy py-2.5 font-medium text-white hover:bg-navy-light disabled:opacity-60">
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      <p className="mt-4 text-center text-sm text-slate-600">
+        New here? <Link href="/signup" className="font-medium text-navy hover:underline">Sign up with an invite code</Link>
+      </p>
     </div>
   );
 }

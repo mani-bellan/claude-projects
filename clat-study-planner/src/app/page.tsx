@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { allProgress, dayProgress, getNote, getSchedule } from "@/lib/db";
 import { computeStats, credit } from "@/lib/stats";
 import { addDays, formatDate, formatMinutes, PLAN_END, PLAN_START, SECTIONS, todayIST } from "@/lib/schedule";
@@ -12,13 +12,13 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  const role = await requireRole();
+  const { student, role } = await requireSession();
   const today = todayIST();
   const requested = (await searchParams).date;
   const fallback = today < PLAN_START ? PLAN_START : today > PLAN_END ? PLAN_END : today;
   const date = requested && requested >= PLAN_START && requested <= PLAN_END ? requested : fallback;
 
-  const [schedule, dayRows, note, progress] = await Promise.all([getSchedule(), dayProgress(date), getNote(date), allProgress()]);
+  const [schedule, dayRows, note, progress] = await Promise.all([getSchedule(student.id), dayProgress(student.id, date), getNote(student.id, date), allProgress(student.id)]);
   const day = schedule.find((d) => d.date === date)!;
   const marks = new Map(dayRows.map((r) => [r.block, r]));
   const stats = computeStats(schedule, progress, today);
@@ -84,7 +84,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <div className="text-3xl">🌿</div>
           <p className="mt-2 font-medium text-navy">{day.kind === "off" ? day.label : "No self-study today"}</p>
           <p className="mt-1 text-sm text-slate-500">
-            {day.kind === "off" ? "This day was marked off by a parent." : "Classes take up the day. Rest well."}
+            {day.kind === "off" ? "This day is marked as a day off." : "No self-study planned today. Rest well."}
           </p>
         </section>
       ) : (

@@ -1,18 +1,25 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getStudent, type Student } from "./db";
+
+const scrypt = promisify(scryptCb) as (password: string, salt: string, keylen: number) => Promise<Buffer>;
 
 export type Role = "kid" | "parent";
-const COOKIE = "planner_session";
-
-function secretFor(name: "KID_PASSWORD" | "PARENT_PASSWORD" | "SESSION_SECRET"): string {
-  const value = process.env[name];
-  if (value) return value;
-  if (process.env.NODE_ENV === "production") throw new Error(`${name} is not set`);
-  return { KID_PASSWORD: "kid", PARENT_PASSWORD: "parent", SESSION_SECRET: "dev-secret" }[name];
+export interface Session {
+  student: Student;
+  role: Role;
 }
 
-const sign = (role: Role) => createHmac("sha256", secretFor("SESSION_SECRET")).update(role).digest("hex");
+const COOKIE = "planner_session";
+
+function sessionSecret() {
+  const value = process.env.SESSION_SECRET;
+  if (value) return value;
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET is not set");
+  return "dev-secret";
+}
 
 function safeEqual(a: string, b: string) {
   const x = Buffer.from(a);
@@ -20,12 +27,30 @@ function safeEqual(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export function checkPassword(role: Role, password: string) {
-  return safeEqual(password, secretFor(role === "kid" ? "KID_PASSWORD" : "PARENT_PASSWORD"));
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${(await scrypt(password, salt, 32)).toString("hex")}`;
 }
 
-export async function startSession(role: Role) {
-  (await cookies()).set(COOKIE, `${role}.${sign(role)}`, {
+export async function verifyPassword(password: string, stored: string | null) {
+  if (!stored) return false;
+  const [salt, hash] = stored.split(":");
+  return safeEqual((await scrypt(password, salt, 32)).toString("hex"), hash);
+}
+
+// Invite codes avoid look-alike characters (0/O, 1/I/L).
+export function newInviteCode() {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return Array.from(randomBytes(8), (b) => alphabet[b % alphabet.length]).join("");
+}
+
+// Cookie: "<studentId>.<role>.<sessionVersion>.<hmac>". Bumping a student's
+// session_version (password change, account disabled) signs out every device.
+const sign = (payload: string) => createHmac("sha256", sessionSecret()).update(payload).digest("hex");
+
+export async function startSession(student: Pick<Student, "id" | "session_version">, role: Role) {
+  const payload = `${student.id}.${role}.${student.session_version}`;
+  (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -38,17 +63,32 @@ export async function endSession() {
   (await cookies()).delete(COOKIE);
 }
 
-export async function currentRole(): Promise<Role | null> {
+export async function currentSession(): Promise<Session | null> {
   const value = (await cookies()).get(COOKIE)?.value;
   if (!value) return null;
-  const [role, sig] = value.split(".");
-  if ((role === "kid" || role === "parent") && sig && safeEqual(sig, sign(role))) return role;
-  return null;
+  const parts = value.split(".");
+  if (parts.length !== 4) return null;
+  const [id, role, version, sig] = parts;
+  if (!/^\d+$/.test(id) || (role !== "kid" && role !== "parent") || !safeEqual(sig, sign(`${id}.${role}.${version}`))) return null;
+  const student = await getStudent(id);
+  if (!student || student.disabled || String(student.session_version) !== version) return null;
+  return { student, role };
 }
 
-export async function requireRole(allowed?: Role): Promise<Role> {
-  const role = await currentRole();
-  if (!role) redirect("/login");
-  if (allowed && role !== allowed) throw new Error("Not allowed");
-  return role;
+export async function requireSession(allowed?: Role): Promise<Session> {
+  const session = await currentSession();
+  if (!session) redirect("/login");
+  if (allowed && session.role !== allowed) throw new Error("Not allowed");
+  return session;
+}
+
+export async function requireAdmin(): Promise<Session> {
+  const session = await requireSession("kid");
+  if (!session.student.is_admin) throw new Error("Not allowed");
+  return session;
+}
+
+export async function clientIp() {
+  const h = await headers();
+  return h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 }

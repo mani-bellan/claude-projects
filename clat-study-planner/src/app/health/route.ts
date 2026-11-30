@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // Reports only presence and error codes, never values.
 export async function GET() {
   const env = Object.fromEntries(
-    ["DATABASE_URL", "KID_PASSWORD", "PARENT_PASSWORD", "SESSION_SECRET"].map((name) => [name, Boolean(process.env[name])]),
+    ["DATABASE_URL", "SESSION_SECRET"].map((name) => [name, Boolean(process.env[name])]),
   );
   let database: string;
   try {

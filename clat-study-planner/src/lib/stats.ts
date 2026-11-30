@@ -15,6 +15,31 @@ export function dayFraction(day: DayPlan, done: Map<string, number>) {
   return Math.min(1, (done.get(day.date) ?? 0) / day.totalMinutes);
 }
 
+export const BADGES = [
+  { days: 100, label: "100-day streak", icon: "🏆" },
+  { days: 30, label: "30-day streak", icon: "🥇" },
+  { days: 7, label: "7-day streak", icon: "⭐" },
+];
+
+// One leaderboard row. Ranked by this week's completion (Monday to today), which is fair
+// across different timetables; hours are shown but not ranked on.
+export function leaderboardRow(schedule: DayPlan[], progress: ProgressRow[], today: string) {
+  const stats = computeStats(schedule, progress, today);
+  const monday = addDays(today, -((weekday(today) + 6) % 7));
+  const week = schedule.filter((d) => d.date >= monday && d.date <= today && d.totalMinutes > 0);
+  const weekPlanned = week.reduce((a, d) => a + d.totalMinutes, 0);
+  const weekDone = week.reduce((a, d) => a + Math.min(d.totalMinutes, stats.done.get(d.date) ?? 0), 0);
+  return {
+    weekCompletion: weekPlanned ? weekDone / weekPlanned : 0,
+    weekPlanned,
+    weekDone,
+    totalDone: stats.doneMinutes,
+    currentStreak: stats.currentStreak,
+    bestStreak: stats.bestStreak,
+    badge: BADGES.find((b) => stats.bestStreak >= b.days),
+  };
+}
+
 export function computeStats(schedule: DayPlan[], progress: ProgressRow[], today: string) {
   const done = doneByDate(progress);
   const past = schedule.filter((d) => d.date <= today && d.totalMinutes > 0);

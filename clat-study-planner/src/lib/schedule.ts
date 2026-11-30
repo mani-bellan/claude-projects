@@ -40,8 +40,8 @@ const RAMP_START = "2026-12-12";
 const RAMP_STEP_DAYS = 28;
 const BASE_MINUTES = 90;
 const MAX_MINUTES = 240;
-const LIGHT_SUNDAY_MINUTES = 60;
-const SATURDAY_MINUTES = 120;
+const LIGHT_MINUTES = 60;
+const MOCKPREP_MINUTES = 120;
 
 export interface Block {
   index: number;
@@ -61,10 +61,54 @@ export interface DayPlan {
   blocks: Block[];
 }
 
+// What a student plans for each day of the week. Weeks alternate A, B, A, B… so a day
+// can differ between them (e.g. a 4-hour class every other Sunday).
+export type DayType = "study" | "light" | "mockprep" | "rest";
+export const DAY_TYPES: Record<DayType, string> = {
+  study: "Study day (full plan)",
+  light: "Light day (1 h)",
+  mockprep: "Mock Preparation (2 h)",
+  rest: "Rest day",
+};
+export type WeekPattern = DayType[]; // index 0 = Sunday … 6 = Saturday
+
+export interface WeeklyPattern {
+  weekA: WeekPattern;
+  weekB: WeekPattern;
+  weekAStart: string; // a Monday; the week starting here is week A
+}
+
+// A timetable change applies from its `from` date onward, so editing it never
+// rewrites days that have already passed.
+export interface TimetableEntry extends WeeklyPattern {
+  from: string;
+}
+
 export interface PlanSettings {
-  // A Sunday with the 4-hour class; Sundays alternate from it.
-  firstLongSunday: string;
+  timetable: TimetableEntry[]; // sorted by `from`; the first starts at PLAN_START
   offDays: Map<string, string>;
+}
+
+// The original plan: weekdays study, Saturday Mock Preparation, Sundays alternating
+// between rest (week A, e.g. 6 Dec 2026) and a light day.
+export const DEFAULT_PATTERN: WeeklyPattern = {
+  weekA: ["rest", "study", "study", "study", "study", "study", "mockprep"],
+  weekB: ["light", "study", "study", "study", "study", "study", "mockprep"],
+  weekAStart: "2026-11-30",
+};
+
+export function patternFor(timetable: TimetableEntry[], date: string): WeeklyPattern {
+  let current: WeeklyPattern = timetable[0] ?? DEFAULT_PATTERN;
+  for (const t of timetable) if (t.from <= date) current = t;
+  return current;
+}
+
+export function mondayOf(date: string) {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}
+
+export function isWeekA(date: string, weekAStart: string) {
+  return Math.abs(daysBetween(weekAStart, mondayOf(date)) / 7) % 2 === 0;
 }
 
 const TASKS: Record<Exclude<SectionId, "mock" | "mockprep" | "review">, [string, string, string]> = {
@@ -144,34 +188,35 @@ export function buildSchedule(settings: PlanSettings): DayPlan[] {
       days.push({ date, kind: "off", label: off || "Day off", phase, totalMinutes: 0, blocks: [] });
       continue;
     }
-    if (wd === 6) {
+    const pattern = patternFor(settings.timetable, date);
+    const type = (isWeekA(date, pattern.weekAStart) ? pattern.weekA : pattern.weekB)[wd];
+    if (type === "rest") {
+      days.push({ date, kind: "rest", label: "Rest day", phase, totalMinutes: 0, blocks: [] });
+      continue;
+    }
+    if (type === "mockprep") {
       days.push({
         date,
         kind: "light",
-        label: "Mock preparation: 4-hour class",
+        label: "Mock preparation day",
         phase,
-        totalMinutes: SATURDAY_MINUTES,
-        blocks: [block(0, "mockprep", SATURDAY_MINUTES, phase, "Practise a timed section or a past-paper set of your choice, then go through every mistake.")],
+        totalMinutes: MOCKPREP_MINUTES,
+        blocks: [block(0, "mockprep", MOCKPREP_MINUTES, phase, "Practise a timed section or a past-paper set of your choice, then go through every mistake.")],
       });
       continue;
     }
-    if (wd === 0) {
-      const longSunday = Math.abs(daysBetween(settings.firstLongSunday, date) / 7) % 2 === 0;
-      if (longSunday) {
-        days.push({ date, kind: "rest", label: "Rest day: 4-hour class", phase, totalMinutes: 0, blocks: [] });
-      } else {
-        days.push({
-          date,
-          kind: "light",
-          label: "Light day: 2-hour class",
-          phase,
-          totalMinutes: LIGHT_SUNDAY_MINUTES,
-          blocks: [
-            block(0, "gk", 30, phase, "Weekly current-affairs recap: revise this week's notebook and take a short quiz."),
-            block(1, "review", 30, phase, "Revise this week's notes and go through the error log."),
-          ],
-        });
-      }
+    if (type === "light") {
+      days.push({
+        date,
+        kind: "light",
+        label: "Light day",
+        phase,
+        totalMinutes: LIGHT_MINUTES,
+        blocks: [
+          block(0, "gk", 30, phase, "Weekly current-affairs recap: revise this week's notebook and take a short quiz."),
+          block(1, "review", 30, phase, "Revise this week's notes and go through the error log."),
+        ],
+      });
       continue;
     }
 

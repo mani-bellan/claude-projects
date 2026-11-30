@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { allProgress, getSchedule } from "@/lib/db";
 import { dayFraction, doneByDate } from "@/lib/stats";
 import { formatDate, formatMinutes, todayIST, weekday, type DayPlan } from "@/lib/schedule";
@@ -16,9 +16,9 @@ function cellStyle(day: DayPlan, fraction: number | null, today: string) {
 }
 
 export default async function CalendarPage() {
-  await requireRole();
+  const { student } = await requireSession();
   const today = todayIST();
-  const [schedule, progress] = await Promise.all([getSchedule(), allProgress()]);
+  const [schedule, progress] = await Promise.all([getSchedule(student.id), allProgress(student.id)]);
   const done = doneByDate(progress);
 
   const months: { key: string; days: DayPlan[] }[] = [];

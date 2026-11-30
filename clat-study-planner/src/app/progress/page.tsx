@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { allProgress, getSchedule, recentNotes } from "@/lib/db";
 import { computeStats } from "@/lib/stats";
 import { formatDate, formatMinutes, PLAN_START, SECTIONS, todayIST, type SectionId } from "@/lib/schedule";
@@ -17,9 +17,9 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 }
 
 export default async function ProgressPage() {
-  await requireRole();
+  const { student } = await requireSession();
   const today = todayIST();
-  const [schedule, progress, notes] = await Promise.all([getSchedule(), allProgress(), recentNotes(8)]);
+  const [schedule, progress, notes] = await Promise.all([getSchedule(student.id), allProgress(student.id), recentNotes(student.id, 8)]);
   const stats = computeStats(schedule, progress, today);
   const sections = (Object.keys(SECTIONS) as SectionId[]).filter((s) => stats.sectionPlanned.has(s));
   const maxWeek = Math.max(1, ...stats.weeks.map((w) => w.planned));
