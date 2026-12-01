@@ -18,7 +18,7 @@ export default function SignupPage() {
       <form action={action} className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-2xl text-sm">
         <label className="block">
           <span className="text-slate-600">Invite code</span>
-          <input name="invite" required autoCapitalize="characters" className={`${input} font-mono uppercase tracking-widest`} />
+          <input name="invite" required autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${input} font-mono tracking-widest`} />
         </label>
         <label className="block">
           <span className="text-slate-600">Display name (shown to friends)</span>
