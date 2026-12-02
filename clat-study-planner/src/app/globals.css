@@ -33,12 +33,13 @@ body:has(.court-backdrop)::before {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: max(2rem, 8vh) 1rem 2rem;
-  background: #13294b url("/supreme-court-sm.webp") center bottom / 100% auto no-repeat;
+  /* The art spans the full width; its dome tip sits ~25vw above the bottom,
+     so reserve that much so the card and links never cover the building. */
+  padding: max(1.25rem, 3vh) 1rem calc(25.5vw + 1rem);
+  background: #0c2549 url("/supreme-court-sm.webp") center bottom / 100% auto no-repeat;
 }
 @media (min-width: 640px) {
   .court-backdrop {
     background-image: url("/supreme-court.webp");
-    background-size: cover;
   }
 }

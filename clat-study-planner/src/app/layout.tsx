@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "CLAT 2028 Study Planner",
-  description: "Daily CLAT study timetable, progress tracker and friends leaderboard, 28 Nov 2026 – 30 Nov 2027.",
+  description: "Daily CLAT study timetable, progress tracker and friends leaderboard.",
 };
 
 export const viewport: Viewport = { themeColor: "#13294b" };
